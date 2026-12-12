@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { Sidebar } from "./Sidebar";
+import { ChatSearchDialog } from "./ChatSearchDialog";
 import { LandingPage } from "./LandingPage";
 import { AssistantMessage } from "./AssistantMessage";
 import { ApprovalCard } from "./ApprovalCard";
@@ -37,6 +38,16 @@ export default function App() {
   const [taskLibraryOpen, setTaskLibraryOpen] = useState(false);
   const [taskDraft, setTaskDraft] = useState<any | null>(null);
   const [spaceOpen, setSpaceOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
 
   // Sidebar is an off-canvas drawer on narrow screens (phones) and a
   // permanent left column on wide ones — CSS decides which via a media
@@ -251,11 +262,16 @@ export default function App() {
   // Show landing page when no active chat
   const errorNotice = workspaceError ? <div className="workspace-error" role="alert">{workspaceError}<button onClick={() => setWorkspaceError("")} aria-label="Dismiss error">×</button></div> : null;
   const isLanding = messages.length === 0 && !streamingText && !pendingApproval && !activeThreadId;
+  const searchDialog = searchOpen ? <ChatSearchDialog onClose={() => setSearchOpen(false)} onSelect={(id) => {
+    setSearchOpen(false);
+    void switchThread(id).catch(() => setWorkspaceError("This conversation could not open. Please try again."));
+  }} /> : null;
 
   if (isLanding) {
     return (
       <>
         {errorNotice}
+        {searchDialog}
         <LandingPage
           threads={threads}
           documents={documents}
@@ -270,6 +286,7 @@ export default function App() {
           onSelectThread={switchThread}
           onOpenSpace={() => setSpaceOpen(true)}
           onOpenTaskLibrary={() => setTaskLibraryOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
           onUploadFiles={(files) => uploadFiles(files, true)}
         />
 
@@ -317,6 +334,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {searchDialog}
       <a className="chat-skip-link" href="#chat-message-input">Skip to message composer</a>
       <Dialog.Root open={mobileSidebar && sidebarOpen} onOpenChange={setSidebarOpen}>
       {errorNotice}
@@ -333,6 +351,7 @@ export default function App() {
               onSaveAsTask={(id) => { closeSidebarOnMobile(); startSaveTaskFlow(id); }}
               onOpenTaskLibrary={() => { closeSidebarOnMobile(); setTaskLibraryOpen(true); }}
               onOpenSpace={() => { closeSidebarOnMobile(); setSpaceOpen(true); }}
+              onOpenSearch={() => setSearchOpen(true)}
               canSaveTask={canSaveTask}
             />
           </Dialog.Content>
@@ -358,6 +377,7 @@ export default function App() {
           setSpaceOpen(true);
         }}
         canSaveTask={canSaveTask}
+        onOpenSearch={() => setSearchOpen(true)}
       />}
 
       <main className="chat-main">

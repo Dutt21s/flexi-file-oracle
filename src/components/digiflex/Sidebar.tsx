@@ -6,6 +6,7 @@ import {
   MoreVertical,
   Plus,
   Save,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -22,6 +23,7 @@ export function Sidebar({
   onSaveAsTask,
   onOpenTaskLibrary,
   onOpenSpace,
+  onOpenSearch,
   canSaveTask,
 }: {
   open: boolean;
@@ -34,6 +36,7 @@ export function Sidebar({
   onSaveAsTask: (threadId?: string) => void;
   onOpenTaskLibrary: () => void;
   onOpenSpace: () => void;
+  onOpenSearch: () => void;
   canSaveTask: boolean;
 }) {
   return (
@@ -51,6 +54,7 @@ export function Sidebar({
       </button>
 
       <nav className="chat-sidebar-nav" aria-label="Workspace">
+        <button className="btn btn-ghost btn-left" onClick={onOpenSearch}><Search size={16} /> Search chats</button>
         <button className="btn btn-ghost btn-left" onClick={onOpenSpace}><FolderOpen size={16} /> Space</button>
         <button className="btn btn-ghost btn-left" onClick={onOpenTaskLibrary}><ListChecks size={16} /> Task Library</button>
       </nav>

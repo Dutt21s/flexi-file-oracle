@@ -77,6 +77,10 @@ export const streamKgBuild = (filename: string) =>
 
 // ---- Threads ----
 export const getThreads = () => req<ThreadSummary[]>("/api/threads");
+export const searchThreads = (query: string, offset = 0, signal?: AbortSignal) =>
+  req<{ results: (ThreadSummary & { snippet: string; match_type: string })[]; hasMore: boolean }>(
+    `/api/threads/search?q=${encodeURIComponent(query)}&offset=${offset}`, signal ? { signal } : undefined,
+  );
 export const deleteThread = (id: string) => req(`/api/threads/${id}`, { method: "DELETE" });
 export const getThreadApproval = (id: string) => req<import("./types").PendingApproval | null>(`/api/threads/${id}/approval`);
 export const getThreadMessages = (id: string) => req<Message[]>(`/api/threads/${id}/messages`);

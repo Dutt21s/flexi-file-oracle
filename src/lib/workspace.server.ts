@@ -201,6 +201,14 @@ export async function handleWorkspaceRequest(request: Request): Promise<Response
     const output = (data: unknown) => Response.json(data,{headers:{"Cache-Control":"private, no-store"}});
     if (resource === "chat" && method === "POST") { const body: unknown = await request.json(); if (id !== "stream" && id !== "approve") return new Response("Not found",{status:404}); return sse((emit) => chat(workspace,body,id === "approve",emit)); }
     if (resource === "threads") {
+      if (id === "search" && method === "GET") {
+        const params = new URL(request.url).searchParams;
+        const query = z.string().trim().max(200).parse(params.get("q") ?? "");
+        const offset = z.coerce.number().int().min(0).max(100000).parse(params.get("offset") ?? 0);
+        if (!query) return output({ results: [], hasMore: false });
+        const rows = checked(await db.rpc("search_workspace_chats", { p_workspace: workspace, p_query: query, p_offset: offset }));
+        return output({ results: rows.slice(0, 50), hasMore: rows.length > 50 });
+      }
       if (!id && method === "GET") return output(checked(await db.from("workspace_threads").select("thread_id,title").eq("workspace_id",workspace).order("created_at",{ascending:false}).limit(100)));
       if (!id) return new Response("Not found",{status:404});
       const thread = await getThread(workspace,id);

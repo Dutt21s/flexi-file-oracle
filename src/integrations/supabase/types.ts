@@ -169,6 +169,15 @@ export type Database = {
           similarity: number
         }[]
       }
+      search_workspace_chats: {
+        Args: { p_offset?: number; p_query: string; p_workspace: string }
+        Returns: {
+          match_type: string
+          snippet: string
+          thread_id: string
+          title: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

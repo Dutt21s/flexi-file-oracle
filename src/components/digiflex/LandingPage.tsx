@@ -57,6 +57,7 @@ interface LandingPageProps {
   onSelectThread: (id: string) => void;
   onOpenSpace: () => void;
   onOpenTaskLibrary: () => void;
+  onOpenSearch: () => void;
   onUploadFiles: (files: FileList) => void;
 }
 
@@ -92,6 +93,7 @@ export function LandingPage({
   onSelectThread,
   onOpenSpace,
   onOpenTaskLibrary,
+  onOpenSearch,
   onUploadFiles,
 }: LandingPageProps) {
   const [text, setText] = useState("");
@@ -145,7 +147,7 @@ export function LandingPage({
               <span>New chat</span>
               <span className="lp-kbd">⌘ N</span>
             </button>
-            <button className="lp-nav-item">
+            <button className="lp-nav-item" onClick={onOpenSearch}>
               <div className="lp-nav-icon"><Search size={13} /></div>
               <span>Search chats</span>
               <span className="lp-kbd-pill">⌘ K</span>
