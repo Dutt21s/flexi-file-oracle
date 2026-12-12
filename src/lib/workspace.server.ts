@@ -16,10 +16,10 @@ const toolDefinitions = [
 ];
 
 async function model(messages: ModelMessage[], emit?: Emit, tools = true, openai = false) {
-  const key = process.env[openai ? "OPENAI_API_KEY" : "GROQ_API_KEY"];
-  if (!key) throw new Error(openai ? "OpenAI is preserved but its key has not been configured." : "Groq is preserved. Add your GROQ_API_KEY securely in project settings to enable AI chat.");
-  const response = await fetch(openai ? "https://api.openai.com/v1/chat/completions" : "https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+  const key = process.env[openai ? "OPENAI_API_KEY" : "UDC_GROQ_API_KEY"];
+  if (!key) throw new Error(openai ? "OpenAI is preserved but its key has not been configured." : "Groq is preserved. Connect Groq securely to enable AI chat.");
+  const response = await fetch(openai ? "https://api.openai.com/v1/chat/completions" : "https://connector-gateway.lovable.dev/udc_groq/openai/v1/chat/completions", {
+    method: "POST", headers: { Authorization: `Bearer ${openai ? key : process.env["LOVABLE_API_KEY"]}`, "Content-Type": "application/json", ...(!openai ? { "X-Connection-Api-Key": key } : {}) },
     body: JSON.stringify({ model: openai ? "gpt-4.1-mini" : "openai/gpt-oss-20b", messages, stream: true, ...(tools ? { tools: toolDefinitions, parallel_tool_calls: false } : {}) }), signal: AbortSignal.timeout(120000),
   });
   if (!response.ok || !response.body) { console.error("AI provider status", response.status); throw new Error("The AI provider rejected the request. Check your key, model availability, and account limits."); }
