@@ -1,7 +1,12 @@
 # Migration tasks
-- [ ] Preserve DigiFlex-AI interface and all service contracts.
-- [ ] Move new conversations, tasks, documents and graph metadata into private Cloud workspaces.
-- [ ] Port chat/tool approval, task execution, file retrieval and knowledge graph behavior.
-- [ ] Verify interface, CRUD and workspace isolation.
-- [ ] Import original records and private files (waiting for safe exports and owner workspace).
-- [ ] Verify Groq/OpenAI/Neo4j (waiting for secure provider configuration).
+- [x] Preserve DigiFlex-AI interface and original API contracts in TanStack.
+- [x] Store new conversations, tasks, documents and semantic passages in private Cloud workspaces.
+- [x] Verify real Groq chat, approvals and recovery, saved tasks, PDF/TXT retrieval, downloads, CRUD and browser isolation.
+- [x] Port graph extraction/deduplication and interactive viewer; verify pure graph rules.
+- [ ] Import original conversations/document/task records (waiting for CSV/JSON exports; SQLite binary record filter rejected).
+- [ ] Import original private file bytes (waiting for upload into the owner's Space).
+- [ ] Verify full Neo4j graph flow (credentials skipped; HTTPS query availability unverified).
+- [ ] Restore web research (DuckDuckGo blocks automated searches; needs compatible search connection or restored access).
+- [ ] Restore scanned-document/image OCR and legacy XLS parsing (needs compatible OCR service; convert XLS to XLSX).
+- [ ] Verify optional OpenAI graph fallback if used (waiting for credentials and Neo4j).
+- [ ] Verify published cutover (waiting for publication).

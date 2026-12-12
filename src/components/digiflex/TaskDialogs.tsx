@@ -36,12 +36,14 @@ export function SaveTaskDialog({
       instructions: draft.instructions,
       schema_def: draft.schema,
     };
+    try {
     if (isEdit) {
       await updateTask(draft.originalName!, payload);
     } else {
       await createTask(payload);
     }
     onSaved();
+    } catch(error) { setError(error instanceof Error ? error.message : "The task could not be saved."); }
   };
 
   return (

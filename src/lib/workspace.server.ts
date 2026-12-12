@@ -1,7 +1,8 @@
+import { generateEmbeddings, GatewayError } from "@lovable.dev/ai-gateway";
 import { useSession } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin as db } from "../integrations/supabase/client.server";
-import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, MAX_TASK_STEPS, messageSchema, normalizeEntity, taskInput, taskSchema } from "./workspace-rules";
+import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, MAX_TASK_STEPS, messageSchema, mergeGraphAliases, normalizeEntity, taskInput, taskSchema } from "./workspace-rules";
 import type { Json } from "../integrations/supabase/types";
 
 type ModelMessage = z.infer<typeof messageSchema>;
@@ -20,7 +21,7 @@ async function model(messages: ModelMessage[], emit?: Emit, tools = true, openai
   if (!key) throw new Error(openai ? "OpenAI is preserved but its key has not been configured." : "Groq is preserved. Connect Groq securely to enable AI chat.");
   const response = await fetch(openai ? "https://api.openai.com/v1/chat/completions" : "https://connector-gateway.lovable.dev/udc_groq/openai/v1/chat/completions", {
     method: "POST", headers: { Authorization: `Bearer ${openai ? key : process.env["LOVABLE_API_KEY"]}`, "Content-Type": "application/json", ...(!openai ? { "X-Connection-Api-Key": key } : {}) },
-    body: JSON.stringify({ model: openai ? "gpt-4.1-mini" : "openai/gpt-oss-20b", messages, stream: true, ...(tools ? { tools: toolDefinitions, parallel_tool_calls: false } : {}) }), signal: AbortSignal.timeout(120000),
+    body: JSON.stringify({ model: openai ? "gpt-4.1-mini" : "openai/gpt-oss-20b", messages, stream: true, ...(openai ? {max_tokens:4000,temperature:0} : {}), ...(tools ? { tools: toolDefinitions, parallel_tool_calls: false } : {}) }), signal: AbortSignal.timeout(120000),
   });
   if (!response.ok || !response.body) { console.error("AI provider status", response.status); throw new Error("The AI provider rejected the request. Check your key, model availability, and account limits."); }
   const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = ""; let raw = ""; let shown = ""; const calls: ToolCall[] = [];
@@ -48,15 +49,30 @@ async function model(messages: ModelMessage[], emit?: Emit, tools = true, openai
   return { text: cleanReasoning(raw), calls: calls.filter(Boolean) };
 }
 
-async function retrieve(workspace: string, query: string) {
-  const terms = query.toLowerCase().split(/\W+/).filter((s) => s.length > 2);
-  const docs = checked(await db.from("workspace_documents").select("filename,content").eq("workspace_id", workspace).limit(50));
-  return docs.flatMap((doc) => chunkDocument(doc.content).map((text) => ({ text, filename: doc.filename, score: terms.reduce((sum, term) => sum + (text.toLowerCase().includes(term) ? 1 : 0), 0) }))).filter((c) => c.score > 0).sort((a,b) => b.score - a.score).slice(0,4).map((c) => `${c.text}\nCitation: [${c.filename}](https://document.local/${encodeURIComponent(c.filename)})`).join("\n\n") || "No matching document text found. Do not invent file content.";
+async function embeddings(input: string[]) {
+  try {
+    const response = await generateEmbeddings({ model: "google/gemini-embedding-2", input, encoding_format: "float" });
+    return response.data.sort((a,b) => a.index-b.index).map((item) => {
+      if (typeof item.embedding === "string" || item.embedding.length !== 3072) throw new Error("Semantic search returned an incompatible vector format.");
+      return JSON.stringify(item.embedding);
+    });
+  } catch (error) {
+    if (error instanceof GatewayError) { console.error("Semantic search failed", error.code, error.httpStatus); throw new Error("Semantic file search is unavailable. Check AI access and credits, then try again."); }
+    throw error;
+  }
 }
+async function retrieve(workspace: string, query: string) {
+  const [vector] = await embeddings([query]);
+  if (!vector) throw new Error("No query embedding was returned.");
+  const results = checked(await db.rpc("match_workspace_documents", { p_workspace:workspace,p_embedding:vector }));
+  return results.map((c) => `${c.content}\nCitation: [${c.filename}](https://document.local/${encodeURIComponent(c.filename)})`).join("\n\n") || "No matching document text found. Do not invent file content.";
+}
+
 async function webSearch(query: string) {
   const response = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error("Web search is temporarily unavailable.");
   const html = await response.text();
+  if (html.includes("anomaly-modal") || html.includes("challenge-form")) throw new Error("DuckDuckGo blocked automated web search. Web research needs a supported search connection before it can return reliable sources.");
   const items = [...html.matchAll(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].slice(0,5).map((m) => {
     const raw = (m[1] ?? "").replace(/&amp;/g,"&"); const url = new URL(raw, "https://duckduckgo.com"); const target = url.searchParams.get("uddg") ?? url.href;
     const title = (m[2] ?? "").replace(/<[^>]+>/g, "").replace(/&amp;/g,"&");
@@ -158,7 +174,12 @@ async function buildGraph(workspace: string, filename: string, emit: Emit) {
     for (const edge of graph.edges) edges.push({ ...edge,source:normalizeEntity(edge.source),target:normalizeEntity(edge.target) });
     emit({ type:"progress",done:i+1,total:chunks.length });
   }
-  const graph = { nodes:[...nodes.values()], edges:edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)) };
+  let graph = { nodes:[...nodes.values()], edges:edges.filter((e) => nodes.has(e.source) && nodes.has(e.target)) };
+  if (graph.nodes.length > 1) {
+    const aliases = await model([{role:"system",content:'Identify entity names that definitely refer to the same real-world entity. Only merge identical entity types. Return JSON only: {"aliases":[{"from":"existing id","to":"existing canonical id"}]}. Preserve uncertain or unrelated names; do not invent ids.'},{role:"user",content:JSON.stringify(graph.nodes)}],undefined,false,Boolean(process.env["OPENAI_API_KEY"]));
+    const parsed = z.object({aliases:z.array(z.object({from:z.string(),to:z.string()}))}).parse(JSON.parse(aliases.text.replace(/^```json\s*|\s*```$/g,"")));
+    graph = mergeGraphAliases(graph.nodes,graph.edges,parsed.aliases);
+  }
   await neo4j("MATCH (n:DigiFlexEntity {workspace_id:$workspace, filename:$filename}) DETACH DELETE n",{workspace,filename});
   await neo4j("UNWIND $nodes AS node MERGE (n:DigiFlexEntity {workspace_id:$workspace, filename:$filename, entity_id:node.id}) SET n.label=node.label, n.entity_type=node.type",{workspace,filename,nodes:graph.nodes});
   await neo4j("UNWIND $edges AS edge MATCH (a:DigiFlexEntity {workspace_id:$workspace, filename:$filename, entity_id:edge.source}), (b:DigiFlexEntity {workspace_id:$workspace, filename:$filename, entity_id:edge.target}) MERGE (a)-[r:DIGIFLEX_RELATION {label:edge.label}]->(b)",{workspace,filename,edges:graph.edges});
@@ -184,6 +205,10 @@ export async function handleWorkspaceRequest(request: Request): Promise<Response
       if (!id) return new Response("Not found",{status:404});
       const thread = await getThread(workspace,id);
       if (method === "DELETE") { checked(await db.from("workspace_threads").delete().eq("workspace_id",workspace).eq("thread_id",id)); return output({ok:true}); }
+      if (operation === "approval") {
+        const pending = thread?.pending as {call?:ToolCall} | null;
+        return output(pending?.call ? {tool_name:pending.call.function.name,tool_args:JSON.parse(pending.call.function.arguments)} : null);
+      }
       if (operation === "messages") return output(z.array(messageSchema).parse(thread?.messages ?? []).filter((m) => m.role === "user" || (m.role === "assistant" && !m.tool_calls)).map((m) => ({role:m.role,content:m.content})));
       if (operation === "finalize-title") return output({title:thread?.title ?? null});
       if (operation === "note-file" && method === "POST") {
@@ -217,10 +242,14 @@ export async function handleWorkspaceRequest(request: Request): Promise<Response
         const form = await request.formData(); const file = form.get("file");
         if (!(file instanceof File) || file.size > 10*1024*1024) return new Response("Choose a file smaller than 10 MB.",{status:400});
         const filename = z.string().min(1).max(250).parse(file.name); const content = z.string().max(1000000).parse(form.get("content") ?? "");
+        const chunks = chunkDocument(content); const vectors: string[] = [];
+        for (let i=0;i<chunks.length;i+=8) vectors.push(...await embeddings(chunks.slice(i,i+8)));
         const path = `${workspace}/${crypto.randomUUID()}/${filename.replace(/[^\w. -]/g,"_")}`;
         checked(await bucket.upload(path,file,{contentType:file.type || "application/octet-stream"}));
         const previous = checked(await db.from("workspace_documents").select("file_path").eq("workspace_id",workspace).eq("filename",filename).maybeSingle());
         checked(await db.from("workspace_documents").upsert({workspace_id:workspace,filename,file_path:path,content,rag_chunks:chunkDocument(content).length}));
+        checked(await db.from("workspace_document_chunks").delete().eq("workspace_id",workspace).eq("filename",filename));
+        for (let i=0;i<chunks.length;i+=8) checked(await db.from("workspace_document_chunks").insert(chunks.slice(i,i+8).map((text,j) => ({workspace_id:workspace,filename,chunk_index:i+j,content:text,embedding:vectors[i+j] ?? ""}))));
         if (previous) checked(await bucket.remove([previous.file_path]));
         return output({filename,rag_chunks:chunkDocument(content).length});
       }

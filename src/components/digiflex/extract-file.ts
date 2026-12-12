@@ -22,6 +22,21 @@ export async function extractFile(file: File): Promise<string> {
   if (["docx", "xlsx", "pptx"].includes(ext ?? "")) {
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()));
     const parts: string[] = [];
+    if (ext === "xlsx") {
+      const parse = (bytes: Uint8Array) => new DOMParser().parseFromString(strFromU8(bytes), "application/xml");
+      const sharedBytes = entries["xl/sharedStrings.xml"];
+      const shared = sharedBytes ? Array.from(parse(sharedBytes).getElementsByTagNameNS("*", "si")).map((n) => n.textContent ?? "") : [];
+      for (const [name, bytes] of Object.entries(entries)) {
+        if (!/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) continue;
+        const sheet = parse(bytes);
+        const rows = Array.from(sheet.getElementsByTagNameNS("*", "row")).map((row) => Array.from(row.getElementsByTagNameNS("*", "c")).map((cell) => {
+          const value = cell.getElementsByTagNameNS("*", "v")[0]?.textContent ?? "";
+          return cell.getAttribute("t") === "s" ? shared[Number(value)] ?? "" : cell.getAttribute("t") === "inlineStr" ? cell.getElementsByTagNameNS("*", "is")[0]?.textContent ?? "" : value;
+        }).join("\t"));
+        parts.push(name + "\n" + rows.join("\n"));
+      }
+      return parts.join("\n\n");
+    }
     for (const [name, bytes] of Object.entries(entries)) {
       if ((ext === "docx" && /^word\/(document|header\d+|footer\d+)\.xml$/.test(name)) || (ext === "pptx" && /^ppt\/slides\/slide\d+\.xml$/.test(name)) || (ext === "xlsx" && /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(name))) {
         const xml = new DOMParser().parseFromString(strFromU8(bytes), "application/xml");

@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+
+## DigiFlex-AI migration architecture
+- Preserve the imported interface in `src/components/digiflex`; the home route lazy-loads it behind ClientOnly because markdown sanitization and document parsing require browser APIs.
+- Keep the target TanStack versions pinned; source Python is reimplemented in `src/lib/workspace.server.ts` because deployed apps cannot run Python services.
+- App API contracts stay under `/api/*`; only non-private health checks use `/api/public/*` so external checks remain reachable.
+- Workspace identities are generated server-side and held in encrypted HTTP-only cookies; all privileged Cloud queries scope to the verified workspace, never a client-sent owner ID.
+- Keep workspace tables service-role-only with RLS and private storage; the server verifies session ownership before all data and file operations because the source has no user accounts.
+- Keep Groq on its linked connector gateway with the original model; optional OpenAI/Neo4j remain conditional integrations rather than silent provider replacements.
+- Use the AI Gateway SDK and its native default embedding vectors for Cloud semantic retrieval; index new passages in Cloud and cascade-delete them with documents because Python FAISS artifacts are not portable.
+- Record pending source capabilities in `.lovable/migrate-external-project/ledger.json`; never treat missing exports, OCR, graph credentials, or blocked web search as verified migration outcomes.

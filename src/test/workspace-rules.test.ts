@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedArguments, approvalInput, chatInput, cleanReasoning, chunkDocument, MAX_TASK_STEPS, normalizeEntity, taskInput } from "../lib/workspace-rules";
+import { approvedArguments, approvalInput, chatInput, cleanReasoning, chunkDocument, MAX_TASK_STEPS, mergeGraphAliases, normalizeEntity, taskInput } from "../lib/workspace-rules";
 
 describe("Migrated source behavior", () => {
   it("requires approval before using original tool arguments", () => { expect(approvedArguments("approve", { query: "source" })).toEqual({query:"source"}); });
@@ -11,5 +11,10 @@ describe("Migrated source behavior", () => {
   it("requires a named reusable task with instructions", () => { expect(taskInput.safeParse({name:"",summary:"",instructions:"",schema_def:{}}).success).toBe(false); });
   it("preserves the six-step private task loop limit", () => { expect(MAX_TASK_STEPS).toBe(6); });
   it("keeps overlapping document context", () => { const text="A".repeat(4000)+"B".repeat(3000); const chunks=chunkDocument(text); expect(chunks[0]?.length).toBe(4000); expect(chunks[1]?.slice(0,800)).toBe("A".repeat(800)); expect(chunkDocument("")).toEqual([]); });
+  it("deduplicates confirmed same-type graph aliases without losing relationships", () => {
+    const result=mergeGraphAliases([{id:"ibm",label:"IBM",type:"Company"},{id:"international business machines",label:"International Business Machines",type:"Company"},{id:"person",label:"Person",type:"Person"}],[{source:"international business machines",target:"person",label:"employs"}],[{from:"international business machines",to:"ibm"},{from:"person",to:"ibm"}]);
+    expect(result.nodes.map((node) => node.id)).toEqual(["ibm","person"]);
+    expect(result.edges).toEqual([{source:"ibm",target:"person",label:"employs"}]);
+  });
   it("collapses whitespace and case in graph entity identities", () => { expect(normalizeEntity("  Product   Manager ")).toBe("product manager"); });
 });

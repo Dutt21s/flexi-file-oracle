@@ -72,6 +72,7 @@ export function SpaceDialog({
                   {d.rag_chunks} searchable chunks · uploaded {d.uploaded_at.slice(0, 10)}
                 </p>
 
+                {d.rag_chunks === 0 && <p className="banner">Original file saved. No readable text was extracted; scanned documents and images need OCR configuration before analysis.</p>}
                 {buildError && <div className="banner banner-error small">{buildError}</div>}
 
                 {!kgStatus.configured && (

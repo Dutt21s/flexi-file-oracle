@@ -44,6 +44,7 @@ export default function App() {
   const closeSidebarOnMobile = () => setSidebarOpen(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [workspaceError, setWorkspaceError] = useState("");
 
   // ---- initial load ----
   useEffect(() => {
@@ -82,6 +83,7 @@ export default function App() {
           setStatus(evt.text);
         } else if (evt.type === "interrupt") {
           setPendingApproval({ tool_name: evt.tool_name, tool_args: evt.tool_args });
+          refreshThreads();
           setStatus(null);
         } else if (evt.type === "done") {
           setMessages((m) => [...m, { role: "assistant", content: evt.full_text }]);
@@ -92,6 +94,7 @@ export default function App() {
           setMessages((m) => [...m, { role: "assistant", content: `⚠️ Something went wrong: ${evt.message}` }]);
           setStreamingText("");
           setStatus(null);
+          refreshThreads();
         }
       }
     } catch (error) {
@@ -127,8 +130,9 @@ export default function App() {
     setPendingApproval(null);
     setStreamingText("");
     setStatus(null);
-    const msgs = await api.getThreadMessages(id);
+    const [msgs, approval] = await Promise.all([api.getThreadMessages(id), api.getThreadApproval(id)]);
     setMessages(msgs);
+    setPendingApproval(approval);
   }
 
   function newChat() {
@@ -151,6 +155,8 @@ export default function App() {
 
   // ---- Space / documents ----
   async function uploadFiles(files: FileList, noteInChat: boolean) {
+    setWorkspaceError("");
+    try {
     for (const file of Array.from(files)) {
       await api.uploadDocument(file);
       if (noteInChat) {
@@ -159,7 +165,8 @@ export default function App() {
         setMessages((m) => [...m, note]);
       }
     }
-    refreshDocuments();
+    await refreshDocuments();
+    } catch(error) { setWorkspaceError(error instanceof Error ? error.message : "The file could not be uploaded."); }
   }
 
   async function attachSpaceFile(filename: string) {
@@ -233,11 +240,13 @@ export default function App() {
   const canSaveTask = messages.some((m) => m.role === "assistant") && !pendingApproval;
 
   // Show landing page when no active chat
+  const errorNotice = workspaceError ? <div className="workspace-error" role="alert">{workspaceError}<button onClick={() => setWorkspaceError("")} aria-label="Dismiss error">×</button></div> : null;
   const isLanding = messages.length === 0 && !streamingText && !pendingApproval && !activeThreadId;
 
   if (isLanding) {
     return (
       <>
+        {errorNotice}
         <LandingPage
           threads={threads}
           documents={documents}
@@ -299,6 +308,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {errorNotice}
       {sidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebarOnMobile} />}
 
       <Sidebar

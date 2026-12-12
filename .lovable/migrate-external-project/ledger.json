@@ -3,15 +3,15 @@
     "capability": "code",
     "source": "React + Python",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Port interface and service logic to TanStack"
+    "status": "partial",
+    "next_action": "Core React interface and TypeScript services migrated; source Python/Streamlit runtime replaced. OCR and all-provider verification remain pending."
   },
   {
     "capability": "schema",
     "source": "SQLite",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Create Cloud tables"
+    "status": "verified",
+    "next_action": "Cloud tables, private storage and 3072-dimensional semantic document passages created; CRUD and retrieval exercised."
   },
   {
     "capability": "records",
@@ -31,8 +31,8 @@
     "capability": "authorization",
     "source": "Local single-user access",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Isolate Cloud workspaces with encrypted server cookies"
+    "status": "verified",
+    "next_action": "Encrypted server-issued workspace cookie scopes every privileged query. Browser isolation verified; no source user accounts exist."
   },
   {
     "capability": "uploaded file bytes",
@@ -45,15 +45,15 @@
     "capability": "external providers",
     "source": "Groq/OpenAI/Neo4j/DuckDuckGo",
     "outcome": "preserve",
-    "status": "in_progress",
-    "next_action": "Retain Groq/OpenAI/Neo4j; verify keys and search compatibility"
+    "status": "partial",
+    "next_action": "Groq linked and original model verified; streamed chat and task execution passed. Neo4j credential form skipped. Optional OpenAI not configured. DuckDuckGo challenge blocks results."
   },
   {
     "capability": "public endpoints",
     "source": "FastAPI /api contracts",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Preserve paths and SSE framing; public health alias"
+    "status": "partial",
+    "next_action": "Original /api contracts ported. Private document downloads, thread operations, tasks, SSE chat tested; graphs pending credentials. /api/public/health verified."
   },
   {
     "capability": "callbacks",
@@ -80,21 +80,56 @@
     "capability": "secrets",
     "source": "GROQ_API_KEY, OPENAI_API_KEY, NEO4J_*",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Secure configuration required"
+    "status": "partial",
+    "next_action": "Groq connector linked; session secret generated. Neo4j form skipped; optional OpenAI configuration pending if desired."
   },
   {
     "capability": "cutover",
     "source": "Local Python/Streamlit runtime",
     "outcome": "migrate",
     "status": "pending",
-    "next_action": "Python runtime cannot be hosted here; replace with TS and verify behavior"
+    "next_action": "No published app yet. Native Python FAISS/OCR and Streamlit cannot run here; browser experience ported. Rebuild old document passages; no source data imported."
   },
   {
     "capability": "verification",
     "source": "Original end-to-end behaviors",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Exercise browser CRUD, isolation, provider paths"
+    "status": "partial",
+    "next_action": "15 tests passed; browser checked streamed Groq chat, approval and reload recovery, task draft/save/run, CRUD, PDF/TXT upload, semantic retrieval, private download, persistence and isolation. Graphs and OCR not exercised."
+  },
+  {
+    "capability": "semantic retrieval",
+    "source": "Python FAISS and MiniLM local model",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "New Cloud passages use native Gemini Embedding 2 vectors. Uploaded TXT and PDF retrieval verified. Original FAISS binary requires rebuilding, not deserializing."
+  },
+  {
+    "capability": "document OCR",
+    "source": "Python pytesseract for images and scans",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "No compatible OCR provider configured; bytes can be stored privately but images/scans cannot yet be analyzed."
+  },
+  {
+    "capability": "Office document parsing",
+    "source": "Python Word/Excel/PowerPoint loaders",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "Browser extracts DOCX, XLSX including shared strings, and PPTX text; format tests pass. Legacy XLS binary is unsupported and needs conversion to XLSX."
+  },
+  {
+    "capability": "web research",
+    "source": "DuckDuckGo DDGS",
+    "outcome": "preserve",
+    "status": "blocked",
+    "next_action": "Live provider returned human-verification challenge. App shows blocker without invented sources. A supported search connection or restored provider access is needed."
+  },
+  {
+    "capability": "knowledge graphs",
+    "source": "Neo4j and conditional OpenAI/Groq extraction",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "TS extraction, deterministic and semantic deduplication, private Cloud metadata and interactive zoom viewer built. Neo4j credentials skipped. HTTPS endpoint availability and complete graph flow unverified."
   }
 ]

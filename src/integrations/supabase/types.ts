@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      workspace_document_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          embedding: string
+          filename: string
+          id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chunk_index: number
+          content: string
+          embedding: string
+          filename: string
+          id?: string
+          workspace_id: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          embedding?: string
+          filename?: string
+          id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_document_chunks_workspace_id_filename_fkey"
+            columns: ["workspace_id", "filename"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["workspace_id", "filename"]
+          },
+        ]
+      }
       workspace_documents: {
         Row: {
           content: string
@@ -125,7 +161,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      match_workspace_documents: {
+        Args: { p_embedding: string; p_workspace: string }
+        Returns: {
+          content: string
+          filename: string
+          similarity: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

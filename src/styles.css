@@ -1649,3 +1649,6 @@ textarea { width: 100%; resize: vertical; }
 .graph-edge { stroke: var(--muted); stroke-width: 1; }
 .graph-label, .graph-edge-label { fill: var(--text); font-size: 11px; font-family: "DM Sans", sans-serif; }
 .graph-edge-label { font-size: 9px; }
+
+.workspace-error { position: fixed; z-index: 100; top: 18px; left: 50%; transform: translateX(-50%); max-width: 90vw; background: var(--panel-2); color: var(--text); border: 1px solid var(--danger); border-radius: 8px; padding: 14px; box-shadow: 0 8px 25px oklch(0 0 0 / .2); }
+.workspace-error button { margin-left: 18px; }

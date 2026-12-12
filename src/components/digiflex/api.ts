@@ -78,6 +78,7 @@ export const streamKgBuild = (filename: string) =>
 // ---- Threads ----
 export const getThreads = () => req<ThreadSummary[]>("/api/threads");
 export const deleteThread = (id: string) => req(`/api/threads/${id}`, { method: "DELETE" });
+export const getThreadApproval = (id: string) => req<import("./types").PendingApproval | null>(`/api/threads/${id}/approval`);
 export const getThreadMessages = (id: string) => req<Message[]>(`/api/threads/${id}/messages`);
 export const finalizeTitle = (id: string) =>
   req<{ title: string | null }>(`/api/threads/${id}/finalize-title`, { method: "POST" });
