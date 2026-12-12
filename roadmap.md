@@ -1,4 +1,5 @@
 # Migration tasks
+- [x] Restore the missing browser-assistant hook dependency and verify the build, tests, and chat preview.
 - [x] Review the updated shared_backend.py without applying it; identify model/tool compatibility, private retrieval, and ingestion risks.
 - [x] Restore the missing declared MCP dependency and verify the preview build.
 - [x] Enable private title/content chat search from landing and conversation sidebars; verify matching and isolation.

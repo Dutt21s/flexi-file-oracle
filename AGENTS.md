@@ -41,6 +41,7 @@ use the editor.
 - Declare `@lovable.dev/mcp-js` as a direct dependency because the app and Vite configuration import it; platform-linked packages alone are not sufficient for builds.
 - Every sign-in path returns through `/login?next=` validated by `oauthReturnPath`, so an assistant's consent request survives sign-in.
 - Browser-assistant (WebMCP) tools register with `useWebMCP` in the component owning the controls and wrap `execute` in `runWebMCPTool`; keep them out of `defineMcp`.
+- Declare `use-webmcp-tool` as a direct dependency because chat imports its hook; keep the hook's no-op behavior in browsers without WebMCP.
 - Keep Groq on its linked connector gateway with the original model; optional OpenAI/Neo4j remain conditional integrations rather than silent provider replacements.
 - Use the AI Gateway SDK and its native default embedding vectors for Cloud semantic retrieval; index new passages in Cloud and cascade-delete them with documents because Python FAISS artifacts are not portable.
 - Record pending source capabilities in `.lovable/migrate-external-project/ledger.json`; never treat missing exports, OCR, graph credentials, or blocked web search as verified migration outcomes.
