@@ -9,7 +9,6 @@ import {
   MessageSquare,
   Plus,
   Search,
-  Sliders,
   Folder,
   LayoutGrid,
   Lock,
@@ -256,7 +255,7 @@ export function LandingPage({
 
               {/* Controls row */}
               <div className="lp-composer-controls">
-                {/* Left: attach + tools */}
+                {/* Left: file attachment */}
                 <div className="lp-composer-tools">
 
                   {/* Attach popover */}
@@ -364,10 +363,6 @@ export function LandingPage({
                     )}
                   </div>
 
-                  <button className="lp-ctrl-btn">
-                    <Sliders size={14} />
-                    <span>Tools</span>
-                  </button>
                 </div>
 
                 {/* Right: model + send */}
