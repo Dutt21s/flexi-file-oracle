@@ -958,6 +958,7 @@ textarea { width: 100%; resize: vertical; }
 }
 
 .lp-nav-item:hover { background: rgba(255,255,255,0.07); }
+a.lp-nav-item { text-decoration: none; }
 
 .lp-nav-active {
   background: #d7e8aa !important;

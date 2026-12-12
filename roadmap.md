@@ -13,3 +13,5 @@
 - [ ] Restore scanned-document/image OCR and legacy XLS parsing (needs compatible OCR service; convert XLS to XLSX).
 - [ ] Verify optional OpenAI graph fallback if used (waiting for credentials and Neo4j).
 - [ ] Verify published cutover (waiting for publication).
+- [x] Add optional sign-in (Google, Lovable), account linking, a read-only assistant connection and browser-assistant tools; verified linking, access rules and sign-in return in the preview.
+- [ ] Verify a real assistant connecting end to end (waiting for publication; Google sign-in and approval not exercised in preview).

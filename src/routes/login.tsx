@@ -33,7 +33,7 @@ function Login() {
   }, [session, next, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground py-10">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-xs">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">Sign in to DigiFlex-AI</h1>
         <p className="mt-2 text-sm text-muted-foreground">

@@ -35,7 +35,11 @@ use the editor.
 - Keep the target TanStack versions pinned; source Python is reimplemented in `src/lib/workspace.server.ts` because deployed apps cannot run Python services.
 - App API contracts stay under `/api/*`; only non-private health checks use `/api/public/*` so external checks remain reachable.
 - Workspace identities are generated server-side and held in encrypted HTTP-only cookies; all privileged Cloud queries scope to the verified workspace, never a client-sent owner ID.
-- Keep workspace tables service-role-only with RLS and private storage; the server verifies session ownership before all data and file operations because the source has no user accounts.
+- App writes to workspace tables stay server-side with the service role after verifying the workspace cookie; signed-in accounts get column-limited SELECT only, through `workspace_members` RLS, because the app itself has no required accounts.
+- Link a workspace to an account only in `/api/account/*`, which requires both the workspace cookie and a verified sign-in token; one workspace maps to one account (`linkDecision`) so a shared browser cannot hand data to a second account.
+- The MCP server lives in `src/lib/mcp` (one tool per file) and reads only via `supabaseForUser` under RLS; never import the service-role client there, and never hand-edit the generated `src/routes/mcp.ts` or `[.well-known]` routes.
+- Every sign-in path returns through `/login?next=` validated by `oauthReturnPath`, so an assistant's consent request survives sign-in.
+- Browser-assistant (WebMCP) tools register with `useWebMCP` in the component owning the controls and wrap `execute` in `runWebMCPTool`; keep them out of `defineMcp`.
 - Keep Groq on its linked connector gateway with the original model; optional OpenAI/Neo4j remain conditional integrations rather than silent provider replacements.
 - Use the AI Gateway SDK and its native default embedding vectors for Cloud semantic retrieval; index new passages in Cloud and cascade-delete them with documents because Python FAISS artifacts are not portable.
 - Record pending source capabilities in `.lovable/migrate-external-project/ledger.json`; never treat missing exports, OCR, graph credentials, or blocked web search as verified migration outcomes.

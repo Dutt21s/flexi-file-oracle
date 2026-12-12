@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ArrowUp,
@@ -7,6 +8,7 @@ import {
   HelpCircle,
   Image,
   MessageSquare,
+  Plug,
   Plus,
   Search,
   Folder,
@@ -160,6 +162,10 @@ export function LandingPage({
               <div className="lp-nav-icon"><LayoutGrid size={13} /></div>
               <span>Task Library</span>
             </button>
+            <Link className="lp-nav-item" to="/connect">
+              <div className="lp-nav-icon"><Plug size={13} /></div>
+              <span>Connect an assistant</span>
+            </Link>
           </nav>
 
           <div className="lp-divider" />

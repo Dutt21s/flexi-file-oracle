@@ -28,7 +28,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   head: () => ({ meta: [{ title: "Connect an assistant — DigiFlex-AI" }, { name: "robots", content: "noindex" }] }),
   component: Consent,
   errorComponent: ({ error }: ErrorComponentProps) => (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold text-foreground">This connection request couldn't be opened</h1>
         <p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : "Please start again from your assistant."}</p>
@@ -68,7 +68,7 @@ function Consent() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground py-10">
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xs">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">Connect {clientName} to DigiFlex-AI</h1>
         <p className="mt-2 text-sm text-muted-foreground">This lets {clientName} use DigiFlex-AI as you.</p>
@@ -85,7 +85,7 @@ function Consent() {
         {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
           <Button disabled={busy} onClick={() => void decide(true)}>Approve</Button>
-          <Button variant="outline" disabled={busy} onClick={() => void decide(false)}>Cancel connection</Button>
+          <Button className="hover:bg-foreground/5 hover:text-foreground" variant="outline" disabled={busy} onClick={() => void decide(false)}>Cancel connection</Button>
         </div>
       </div>
     </main>

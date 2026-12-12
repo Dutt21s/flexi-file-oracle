@@ -46,7 +46,7 @@ function Connect() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground py-10">
       <div className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xs">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">Connect an assistant</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -68,7 +68,7 @@ function Connect() {
               {!status && !error && <p className="mt-2 text-sm text-muted-foreground" role="status">Checking…</p>}
               {status?.linked && <>
                 <p className="mt-2 text-sm text-muted-foreground">The chats, files and tasks in this browser are linked to your account.</p>
-                <Button className="mt-3" variant="outline" size="sm" disabled={busy} onClick={() => void change(unlinkWorkspace)}>Unlink</Button>
+                <Button className="mt-3 hover:bg-foreground/5 hover:text-foreground" variant="outline" size="sm" disabled={busy} onClick={() => void change(unlinkWorkspace)}>Unlink</Button>
               </>}
               {status && !status.linked && status.linkedElsewhere && <p className="mt-2 text-sm text-muted-foreground">This browser's chats are already linked to a different account. Sign in with that account to manage them.</p>}
               {status && !status.linked && !status.linkedElsewhere && <>
@@ -81,8 +81,8 @@ function Connect() {
               <h2 id="connect-step-address" className="text-sm font-medium text-foreground">2. Add DigiFlex-AI in your assistant</h2>
               <p className="mt-2 text-sm text-muted-foreground">In your assistant's connector settings, add a custom connector with this address, then approve the request that opens.</p>
               <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                <code className="min-w-0 truncate rounded-md bg-muted px-3 py-2 text-xs text-foreground">{address}</code>
-                <Button variant="outline" size="sm" onClick={() => { void navigator.clipboard.writeText(address).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy"}</Button>
+                <code className="min-w-0 truncate rounded-md bg-foreground/5 px-3 py-2 text-xs text-foreground">{address}</code>
+                <Button className="hover:bg-foreground/5 hover:text-foreground" variant="outline" size="sm" onClick={() => { void navigator.clipboard.writeText(address).then(() => setCopied(true)); }}>{copied ? "Copied" : "Copy"}</Button>
               </div>
             </section>
           </>
@@ -92,7 +92,7 @@ function Connect() {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <Link to="/" className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Back to chat</Link>
-          {session && <Button variant="ghost" size="sm" onClick={() => void supabase.auth.signOut()}>Sign out</Button>}
+          {session && <Button className="hover:bg-foreground/5 hover:text-foreground" variant="ghost" size="sm" onClick={() => void supabase.auth.signOut()}>Sign out</Button>}
         </div>
       </div>
     </main>
