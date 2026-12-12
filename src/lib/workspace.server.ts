@@ -2,7 +2,7 @@ import { generateEmbeddings, GatewayError } from "@lovable.dev/ai-gateway";
 import { useSession } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin as db } from "../integrations/supabase/client.server";
-import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, MAX_TASK_STEPS, messageSchema, mergeGraphAliases, normalizeEntity, taskInput, taskSchema } from "./workspace-rules";
+import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, linkDecision, MAX_TASK_STEPS, messageSchema, mergeGraphAliases, normalizeEntity, taskInput, taskSchema } from "./workspace-rules";
 import type { Json } from "../integrations/supabase/types";
 
 type ModelMessage = z.infer<typeof messageSchema>;
@@ -199,6 +199,26 @@ export async function handleWorkspaceRequest(request: Request): Promise<Response
     if (!workspace) return new Response("Open your private workspace first.",{status:401});
     const method = request.method;
     const output = (data: unknown) => Response.json(data,{headers:{"Cache-Control":"private, no-store"}});
+    if (resource === "account") {
+      // Linking needs both proofs: the workspace cookie above and a verified sign-in token here.
+      const token = /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1];
+      const user = token ? (await db.auth.getUser(token)).data.user : null;
+      if (!user) return new Response("Please sign in again.",{status:401});
+      const existing = await db.from("workspace_members").select("user_id").eq("workspace_id",workspace).maybeSingle();
+      if (existing.error) throw new Error("Account link lookup failed");
+      const decision = linkDecision(existing.data?.user_id ?? null,user.id);
+      if (!id && method === "GET") return output({linked:decision === "already",linkedElsewhere:decision === "refused"});
+      if (id === "link" && method === "POST") {
+        if (decision === "refused") return new Response("This browser's chats are already linked to a different account.",{status:409});
+        if (decision === "link") checked(await db.from("workspace_members").insert({workspace_id:workspace,user_id:user.id}).select("workspace_id"));
+        return output({linked:true,linkedElsewhere:false});
+      }
+      if (id === "link" && method === "DELETE") {
+        checked(await db.from("workspace_members").delete().eq("workspace_id",workspace).eq("user_id",user.id).select("workspace_id"));
+        return output({linked:false,linkedElsewhere:decision === "refused"});
+      }
+      return new Response("Not found",{status:404});
+    }
     if (resource === "chat" && method === "POST") { const body: unknown = await request.json(); if (id !== "stream" && id !== "approve") return new Response("Not found",{status:404}); return sse((emit) => chat(workspace,body,id === "approve",emit)); }
     if (resource === "threads") {
       if (id === "search" && method === "GET") {

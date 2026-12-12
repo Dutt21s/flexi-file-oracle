@@ -100,6 +100,25 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_members: {
+        Row: {
+          linked_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          linked_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          linked_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       workspace_tasks: {
         Row: {
           created_at: string

@@ -1681,6 +1681,7 @@ textarea { width: 100%; resize: vertical; }
 .app-shell .btn-primary { color: var(--chat-on-accent); border-radius: 10px; min-height: 42px; }
 .chat-sidebar-nav { display: grid; gap: 4px; }
 .chat-sidebar-nav .btn { border: 0; padding: 10px 12px; }
+.chat-sidebar-nav a.btn { text-decoration: none; color: inherit; }
 .app-shell .sidebar-section { border-top: 1px solid var(--border); padding-top: 22px; }
 .app-shell .sidebar-section-head { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 .chat-history-empty { font-size: 12px; line-height: 1.7; color: var(--muted); padding: 0 8px; }

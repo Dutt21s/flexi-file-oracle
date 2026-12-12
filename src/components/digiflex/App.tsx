@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { Sidebar } from "./Sidebar";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { ChatSearchDialog } from "./ChatSearchDialog";
 import { LandingPage } from "./LandingPage";
 import { AssistantMessage } from "./AssistantMessage";
@@ -17,8 +19,18 @@ interface KgBuildingState {
   [filename: string]: { done: number; total: number } | undefined;
 }
 
+// Kept at module scope so browser-assistant tool registrations stay stable between renders.
+const NO_ARGUMENTS = { type: "object", properties: {}, additionalProperties: false } as const;
+const OPEN_CHAT_ARGUMENTS = {
+  type: "object",
+  properties: { chat_id: { type: "string", description: "Conversation ID from list_recent_chats." } },
+  required: ["chat_id"],
+  additionalProperties: false,
+} as const;
+
 export default function App() {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [streamingText, setStreamingText] = useState("");
@@ -68,7 +80,7 @@ export default function App() {
 
   // ---- initial load ----
   useEffect(() => {
-    api.getThreads().then(setThreads).catch(() => {});
+    api.getThreads().then((loaded) => { setThreads(loaded); setThreadsLoaded(true); }).catch(() => {});
     api.getDocuments().then(setDocuments).catch(() => {});
     api.getTasks().then(setTasks).catch(() => {});
     api.getKgConfig().then((c) => setKgConfigured(c.configured)).catch(() => {});
@@ -256,6 +268,51 @@ export default function App() {
       schema: task.schema,
     });
   }
+
+  // ---- Tools for assistants built into the browser: the same actions as the sidebar ----
+  useWebMCP({
+    name: "list_recent_chats",
+    description: "List the recent conversations shown in the DigiFlex-AI sidebar, with the ID needed to open each one.",
+    inputSchema: NO_ARGUMENTS,
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("list_recent_chats", () => {
+      if (!threadsLoaded) return "Conversations are still loading; try again in a moment.";
+      return threads.length === 0 ? "No conversations yet." : threads.map((t) => `${t.thread_id}: ${t.title}`).join("\n");
+    }),
+  });
+  useWebMCP({
+    name: "open_chat",
+    description: "Open one of the recent conversations on screen. Use an ID from list_recent_chats.",
+    inputSchema: OPEN_CHAT_ARGUMENTS,
+    annotations: { untrustedContentHint: true },
+    execute: ({ chat_id }: { chat_id: string }) => runWebMCPTool("open_chat", async () => {
+      if (typeof chat_id !== "string") throw new Error("chat_id must be a conversation ID from list_recent_chats.");
+      const target = threads.find((t) => t.thread_id === chat_id);
+      if (!target) throw new Error("That conversation is not in the recent chats list.");
+      if (busy) throw new Error("A reply is still being written; try again when it finishes.");
+      await switchThread(chat_id);
+      return `Opened "${target.title}".`;
+    }),
+  });
+  useWebMCP({
+    name: "start_new_chat",
+    description: "Leave the current conversation and show the DigiFlex-AI start screen, ready for a new chat.",
+    inputSchema: NO_ARGUMENTS,
+    execute: () => runWebMCPTool("start_new_chat", () => {
+      if (busy) throw new Error("A reply is still being written; try again when it finishes.");
+      newChat();
+      return "Ready for a new chat.";
+    }),
+  });
+  useWebMCP({
+    name: "read_current_chat",
+    description: "Read the latest messages of the conversation currently open on screen.",
+    inputSchema: NO_ARGUMENTS,
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("read_current_chat", () => messages.length === 0
+      ? "No conversation is open."
+      : messages.slice(-20).map((m) => `${m.role}: ${m.content.slice(0, 600)}`).join("\n\n")),
+  });
 
   const canSaveTask = messages.some((m) => m.role === "assistant") && !pendingApproval;
 

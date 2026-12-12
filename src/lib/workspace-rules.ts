@@ -33,3 +33,9 @@ export function mergeGraphAliases(nodes: { id: string; label: string; type: stri
   }
   return {nodes:nodes.filter((node) => !mapping.has(node.id)),edges:[...resultEdges.values()]};
 }
+
+/** A workspace belongs to at most one account: the first account to link it keeps it. */
+export function linkDecision(linkedUserId: string | null, userId: string): "link" | "already" | "refused" {
+  if (!linkedUserId) return "link";
+  return linkedUserId === userId ? "already" : "refused";
+}
