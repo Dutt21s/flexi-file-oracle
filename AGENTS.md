@@ -38,6 +38,7 @@ use the editor.
 - App writes to workspace tables stay server-side with the service role after verifying the workspace cookie; signed-in accounts get column-limited SELECT only, through `workspace_members` RLS, because the app itself has no required accounts.
 - Link a workspace to an account only in `/api/account/*`, which requires both the workspace cookie and a verified sign-in token; one workspace maps to one account (`linkDecision`) so a shared browser cannot hand data to a second account.
 - The MCP server lives in `src/lib/mcp` (one tool per file) and reads only via `supabaseForUser` under RLS; never import the service-role client there, and never hand-edit the generated `src/routes/mcp.ts` or `[.well-known]` routes.
+- Declare `@lovable.dev/mcp-js` as a direct dependency because the app and Vite configuration import it; platform-linked packages alone are not sufficient for builds.
 - Every sign-in path returns through `/login?next=` validated by `oauthReturnPath`, so an assistant's consent request survives sign-in.
 - Browser-assistant (WebMCP) tools register with `useWebMCP` in the component owning the controls and wrap `execute` in `runWebMCPTool`; keep them out of `defineMcp`.
 - Keep Groq on its linked connector gateway with the original model; optional OpenAI/Neo4j remain conditional integrations rather than silent provider replacements.

@@ -1,4 +1,6 @@
 # Migration tasks
+- [x] Review the updated shared_backend.py without applying it; identify model/tool compatibility, private retrieval, and ingestion risks.
+- [x] Restore the missing declared MCP dependency and verify the preview build.
 - [x] Enable private title/content chat search from landing and conversation sidebars; verify matching and isolation.
 - [x] Verify keyboard focus, sidebar drawer/menu navigation, suggestions, and attachment/composer navigation.
 - [x] Apply and verify the minimal neutral chat screen, multiline composer, and mobile navigation.
