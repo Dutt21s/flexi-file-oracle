@@ -1,4 +1,5 @@
 # Migration tasks
+- [x] Apply and verify the minimal neutral chat screen, multiline composer, and mobile navigation.
 - [x] Preserve DigiFlex-AI interface and original API contracts in TanStack.
 - [x] Store new conversations, tasks, documents and semantic passages in private Cloud workspaces.
 - [x] Verify real Groq chat, approvals and recovery, saved tasks, PDF/TXT retrieval, downloads, CRUD and browser isolation.

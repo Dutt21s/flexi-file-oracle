@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   FilePlus,
   FolderOpen,
-  LayoutGrid,
   ListChecks,
   MoreVertical,
   Plus,
@@ -38,43 +37,11 @@ export function Sidebar({
   canSaveTask: boolean;
 }) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  const [appBarOpen, setAppBarOpen] = useState(false);
 
   return (
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
       <div className="sidebar-header">
-        <div className="app-bar-wrap">
-          <button
-            className="icon-button"
-            onClick={() => setAppBarOpen((o) => !o)}
-            aria-label="Open features menu"
-            title="Menu"
-          >
-            <LayoutGrid size={18} />
-          </button>
-          {appBarOpen && (
-            <div className="app-bar-menu">
-              <button
-                onClick={() => {
-                  setAppBarOpen(false);
-                  onOpenTaskLibrary();
-                }}
-              >
-                <ListChecks size={15} /> Task Library
-              </button>
-              <button
-                onClick={() => {
-                  setAppBarOpen(false);
-                  onOpenSpace();
-                }}
-              >
-                <FolderOpen size={15} /> Space
-              </button>
-            </div>
-          )}
-        </div>
-
-        <h1>DigiFlex-AI Assistant</h1>
+        <h1>DigiFlex-AI<span className="chat-brand-caption">Your everyday assistant</span></h1>
 
         <button className="icon-button sidebar-close" onClick={onCloseMobile} aria-label="Close menu">
           <X size={18} />
@@ -82,8 +49,13 @@ export function Sidebar({
       </div>
 
       <button className="btn btn-primary btn-block" onClick={onNewChat}>
-        <Plus size={16} /> Start Chat
+        <Plus size={16} /> New chat
       </button>
+
+      <nav className="chat-sidebar-nav" aria-label="Workspace">
+        <button className="btn btn-ghost btn-left" onClick={onOpenSpace}><FolderOpen size={16} /> Space</button>
+        <button className="btn btn-ghost btn-left" onClick={onOpenTaskLibrary}><ListChecks size={16} /> Task Library</button>
+      </nav>
 
       {canSaveTask && (
         <button className="btn btn-block" onClick={() => onSaveAsTask()}>
@@ -93,8 +65,9 @@ export function Sidebar({
 
       <div className="sidebar-section sidebar-conversations">
         <div className="sidebar-section-head">
-          <span>My Conversations</span>
+          <span>Recent chats</span>
         </div>
+        {threads.length === 0 && <p className="chat-history-empty">Your conversations will appear here.</p>}
         {threads.map((t) => (
           <div key={t.thread_id} className="thread-row">
             <button
@@ -107,6 +80,7 @@ export function Sidebar({
             <div className="thread-menu-wrap">
               <button
                 className="icon-button"
+                aria-label={`Options for ${t.title}`}
                 onClick={() => setMenuFor(menuFor === t.thread_id ? null : t.thread_id)}
               >
                 <MoreVertical size={14} />

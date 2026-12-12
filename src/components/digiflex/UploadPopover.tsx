@@ -24,7 +24,7 @@ export function UploadPopover({
   return (
     <div className="upload-popover-wrap">
       <button className="btn btn-sm" onClick={() => setOpen((o) => !o)}>
-        <Paperclip size={14} /> Upload Files
+        <Paperclip size={16} /> Attach
       </button>
       {open && (
         <div className="upload-popover" onMouseLeave={() => setOpen(false)}>

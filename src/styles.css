@@ -1652,3 +1652,82 @@ textarea { width: 100%; resize: vertical; }
 
 .workspace-error { position: fixed; z-index: 100; top: 18px; left: 50%; transform: translateX(-50%); max-width: 90vw; background: var(--panel-2); color: var(--text); border: 1px solid var(--danger); border-radius: 8px; padding: 14px; box-shadow: 0 8px 25px oklch(0 0 0 / .2); }
 .workspace-error button { margin-left: 18px; }
+
+/* Minimal neutral conversation workspace. Landing keeps its own theme. */
+.app-shell {
+  --bg: oklch(0.995 0.002 90);
+  --panel: oklch(0.965 0.003 90);
+  --panel-2: oklch(0.948 0.003 90);
+  --border: oklch(0.9 0.003 90);
+  --text: oklch(0.26 0.008 90);
+  --muted: oklch(0.51 0.008 90);
+  --accent: oklch(0.3 0.006 90);
+  --accent-dim: oklch(0.3 0.006 90 / 7%);
+  --chat-on-accent: oklch(0.99 0 0);
+  --chat-surface: oklch(1 0 0);
+  --chat-shadow: 0 3px 18px oklch(0.2 0 0 / 5%);
+  --danger: oklch(0.5 0.18 25);
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+.app-shell .sidebar { width: 252px; padding: 28px 16px 20px; gap: 18px; }
+.app-shell .sidebar-header { padding: 0 10px 10px; }
+.app-shell .sidebar-close { display: none; }
+.app-shell .sidebar-header h1 { font-size: 19px; letter-spacing: -0.6px; }
+.chat-brand-caption { display: block; margin-top: 6px; font: 400 12px "DM Sans", sans-serif; color: var(--muted); letter-spacing: 0; }
+.app-shell .btn-primary { color: var(--chat-on-accent); border-radius: 10px; min-height: 42px; }
+.chat-sidebar-nav { display: grid; gap: 4px; }
+.chat-sidebar-nav .btn { border: 0; padding: 10px 12px; }
+.app-shell .sidebar-section { border-top: 1px solid var(--border); padding-top: 22px; }
+.app-shell .sidebar-section-head { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.chat-history-empty { font-size: 12px; line-height: 1.7; color: var(--muted); padding: 0 8px; }
+.chat-topbar { display: flex; align-items: center; gap: 12px; padding: 22px 32px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+.chat-topbar .mobile-topbar-title { font-size: 14px; font-weight: 500; flex: 1; min-width: 0; }
+.chat-topbar-detail { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.chat-menu-toggle { display: none; }
+.app-shell .chat-scroll { min-height: 0; padding: 40px max(24px, calc((100% - 760px) / 2)) 24px; gap: 28px; }
+.chat-welcome { margin: auto; width: 100%; max-width: 640px; padding: 48px 0; text-align: center; }
+.chat-eyebrow { color: var(--muted); font-size: 12px; letter-spacing: 0.03em; }
+.chat-welcome h1 { font: 500 clamp(27px, 3vw, 36px) "Manrope", sans-serif; letter-spacing: -1.3px; margin: 16px 0; line-height: 1.25; }
+.chat-welcome p { font-size: 14px; line-height: 1.8; color: var(--muted); max-width: 420px; margin: 0 auto; }
+.chat-suggestions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.chat-suggestions button { border: 1px solid var(--border); border-radius: 10px; padding: 12px 15px; background: var(--chat-surface); font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
+.chat-suggestions button:hover { background: var(--panel); }
+.app-shell .chat-message { font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; min-width: 0; }
+.app-shell .chat-message.user { background: var(--panel); border: 0; border-radius: 18px 18px 4px 18px; padding: 12px 20px; white-space: pre-wrap; max-width: 85%; }
+.app-shell .chat-message.assistant { max-width: 100%; width: 100%; padding: 0; }
+.app-shell .assistant-message { overflow-x: auto; }
+.app-shell .assistant-message ol { list-style: decimal; }
+.app-shell .assistant-message ul { list-style: disc; }
+.app-shell .status-line { font-size: 13px; }
+.app-shell .composer { flex-shrink: 0; border: 0; padding: 12px max(24px, calc((100% - 760px) / 2)) 18px; gap: 10px; }
+.app-shell .composer-input { display: flex; flex-direction: column; align-items: stretch; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--chat-surface); box-shadow: var(--chat-shadow); }
+.app-shell .composer-input:focus-within { border-color: var(--muted); }
+.app-shell .composer-input textarea { width: 100%; border: 0; border-radius: 0; padding: 0 2px; resize: vertical; min-height: 56px; max-height: 180px; background: transparent; font-size: 15px; line-height: 1.65; }
+.app-shell .composer-input textarea:focus { outline: none; }
+.app-shell .composer-input textarea::placeholder { color: var(--muted); }
+.composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.app-shell .composer-actions .btn { background: transparent; border: 0; color: var(--muted); min-height: 36px; }
+.app-shell .send-button { color: var(--chat-on-accent); background: var(--accent); border-radius: 11px; width: 36px; height: 36px; }
+.app-shell .send-button:hover { background: var(--text); color: var(--chat-on-accent); }
+.app-shell .send-button:disabled { opacity: 0.3; cursor: not-allowed; }
+.composer-note { text-align: center; font-size: 11px; color: var(--muted); margin: 0; }
+.app-shell .upload-popover { background: var(--chat-surface); box-shadow: var(--chat-shadow); }
+.app-shell button:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
+@media (max-width: 720px) {
+  .app-shell .sidebar { width: 84vw; max-width: 290px; }
+  .app-shell .sidebar:not(.sidebar-open) { box-shadow: none; }
+  .app-shell .sidebar-close { display: inline-flex; }
+  .chat-menu-toggle { display: inline-flex; }
+  .chat-topbar { padding: 14px 16px; }
+  .app-shell .chat-scroll { padding: 24px 20px; }
+  .app-shell .composer { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .app-shell .composer-input textarea { font-size: 16px; }
+  .chat-welcome { padding: 24px 0; }
+  .chat-suggestions { gap: 8px; margin-top: 22px; }
+  .chat-suggestions button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .sidebar { transition: none; }
+}

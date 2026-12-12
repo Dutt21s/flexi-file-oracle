@@ -9,7 +9,7 @@ import { SaveTaskDialog, TaskLibraryDialog } from "./TaskDialogs";
 import { SpaceDialog } from "./SpaceDialog";
 import { KgViewerModal } from "./KgViewerModal";
 import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadSummary } from "./types";
-import { Menu, Send } from "lucide-react";
+import { ArrowUp, Menu } from "lucide-react";
 
 interface KgBuildingState {
   [filename: string]: { done: number; total: number } | undefined;
@@ -335,19 +335,38 @@ export default function App() {
       />
 
       <main className="chat-main">
-        <div className="mobile-topbar">
-          <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+        <header className="chat-topbar">
+          <button className="icon-button chat-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
             <Menu size={20} />
           </button>
           <span className="mobile-topbar-title">
             {activeThreadId
-              ? threads.find((t) => t.thread_id === activeThreadId)?.title || "DigiFlex-AI Assistant"
-              : "DigiFlex-AI Assistant"}
+              ? threads.find((t) => t.thread_id === activeThreadId)?.title || "New chat"
+              : "New chat"}
           </span>
-        </div>
+          <span className="chat-topbar-detail">DigiFlex-AI</span>
+        </header>
 
         <div className="chat-scroll" ref={scrollRef}>
-          {messages.length === 0 && !streamingText && !pendingApproval ? null : (
+          {messages.length === 0 && !streamingText && !pendingApproval ? (
+            <div className="chat-welcome">
+              <span className="chat-eyebrow">A little clarity starts here</span>
+              <h1>What can I help you with?</h1>
+              <p>Ask a question, untangle an idea, or work through something together.</p>
+              <div className="chat-suggestions">
+                {[
+                  ["Write something", "Help me write a clear, friendly email about "],
+                  ["Understand a topic", "Explain in simple terms how "],
+                  ["Find a fresh idea", "Help me brainstorm ideas for "],
+                ].map(([label, prompt]) => (
+                  <button key={label} onClick={() => {
+                    setInput(prompt ?? "");
+                    document.getElementById("chat-message-input")?.focus();
+                  }}>{label}</button>
+                ))}
+              </div>
+            </div>
+          ) : (
             <>
               {messages.map((m, i) =>
                 m.role === "user" ? (
@@ -367,7 +386,7 @@ export default function App() {
                 </div>
               )}
 
-              {status && !pendingApproval && <div className="status-line">{status === "Thinking..." ? "🤔" : "🔎"} {status}</div>}
+              {status && !pendingApproval && <div className="status-line" role="status">{status}</div>}
 
               {pendingApproval && <ApprovalCard approval={pendingApproval} onDecide={decideApproval} />}
             </>
@@ -375,15 +394,6 @@ export default function App() {
         </div>
 
         <div className="composer">
-          <div className="composer-toolbar">
-            <UploadPopover
-              documents={documents}
-              tasks={tasks}
-              onUploadFiles={(files) => uploadFiles(files, true)}
-              onAttachSpaceFile={attachSpaceFile}
-              onPickTask={(name) => setInput(`#${name} `)}
-            />
-          </div>
           <form
             className="composer-input"
             onSubmit={(e) => {
@@ -391,17 +401,35 @@ export default function App() {
               sendMessage(input);
             }}
           >
-            <input
+            <textarea
+              id="chat-message-input"
               aria-label="Message"
+              rows={2}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type here"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (!pendingApproval) sendMessage(input);
+                }
+              }}
+              placeholder="Ask anything…"
               disabled={busy || Boolean(pendingApproval)}
             />
-            <button type="submit" aria-label="Send message" className="icon-button send-button" disabled={busy || Boolean(pendingApproval)}>
-              <Send size={16} />
-            </button>
+            <div className="composer-actions">
+              <UploadPopover
+                documents={documents}
+                tasks={tasks}
+                onUploadFiles={(files) => uploadFiles(files, true)}
+                onAttachSpaceFile={attachSpaceFile}
+                onPickTask={(name) => setInput(`#${name} `)}
+              />
+              <button type="submit" aria-label="Send message" className="icon-button send-button" disabled={!input.trim() || busy || Boolean(pendingApproval)}>
+                <ArrowUp size={19} />
+              </button>
+            </div>
           </form>
+          <p className="composer-note">AI can make mistakes. Double-check important details.</p>
         </div>
       </main>
 
