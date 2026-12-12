@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+export const messageSchema = z.object({ role: z.enum(["user", "assistant", "system", "tool"]), content: z.string(), tool_call_id: z.string().optional(), tool_calls: z.array(z.any()).optional() });
+export const fieldSchema = z.object({ _id: z.string().default(""), name: z.string(), type: z.enum(["string", "integer", "number", "boolean"]), description: z.string().default("") });
+export const taskSchema = z.object({ is_list: z.boolean().default(false), fields: z.array(fieldSchema).default([]), extra_fields: z.array(fieldSchema).default([]) });
+export const taskInput = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(2000), instructions: z.string().min(1).max(30000), schema_def: taskSchema });
+export const chatInput = z.object({ thread_id: z.string().uuid(), message: z.string().trim().min(1).max(30000) });
+export const approvalInput = z.object({ thread_id: z.string().uuid(), action: z.enum(["approve", "edit", "skip"]), args: z.record(z.string(), z.unknown()).optional() });
+export function cleanReasoning(text: string) { return text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/<think>[\s\S]*$/, "").trimStart(); }
+export function chunkDocument(text: string) {
+  const chunks: string[] = [];
+  for (let i = 0; i < text.length; i += 3200) chunks.push(text.slice(i, i + 4000));
+  return chunks;
+}
+export function approvedArguments(action: "approve" | "edit" | "skip", original: Record<string, unknown>, edited?: Record<string, unknown>) {
+  return action === "skip" ? null : action === "edit" ? edited ?? {} : original;
+}
+export function normalizeEntity(name: string) { return name.trim().replace(/\s+/g, " ").toLowerCase(); }
+export const MAX_TASK_STEPS = 6;

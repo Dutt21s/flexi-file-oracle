@@ -1,0 +1,438 @@
+import { useEffect, useRef, useState } from "react";
+import * as api from "./api";
+import { Sidebar } from "./Sidebar";
+import { LandingPage } from "./LandingPage";
+import { AssistantMessage } from "./AssistantMessage";
+import { ApprovalCard } from "./ApprovalCard";
+import { UploadPopover } from "./UploadPopover";
+import { SaveTaskDialog, TaskLibraryDialog } from "./TaskDialogs";
+import { SpaceDialog } from "./SpaceDialog";
+import { KgViewerModal } from "./KgViewerModal";
+import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadSummary } from "./types";
+import { Menu, Send } from "lucide-react";
+
+interface KgBuildingState {
+  [filename: string]: { done: number; total: number } | undefined;
+}
+
+export default function App() {
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [streamingText, setStreamingText] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  const [pendingApproval, setPendingApproval] = useState<PendingApproval | null>(null);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [tasks, setTasks] = useState<SavedTask[]>([]);
+  const [kgConfigured, setKgConfigured] = useState(false);
+  const [kgBuilt, setKgBuilt] = useState<Set<string>>(new Set());
+  const [kgBuilding, setKgBuilding] = useState<KgBuildingState>({});
+  const [kgErrors, setKgErrors] = useState<Record<string, string>>({});
+  const [kgViewerFile, setKgViewerFile] = useState<string | null>(null);
+
+  const [taskLibraryOpen, setTaskLibraryOpen] = useState(false);
+  const [taskDraft, setTaskDraft] = useState<any | null>(null);
+  const [spaceOpen, setSpaceOpen] = useState(false);
+
+  // Sidebar is an off-canvas drawer on narrow screens (phones) and a
+  // permanent left column on wide ones — CSS decides which via a media
+  // query, this state only matters below that breakpoint.
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const closeSidebarOnMobile = () => setSidebarOpen(false);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // ---- initial load ----
+  useEffect(() => {
+    api.getThreads().then(setThreads).catch(() => {});
+    api.getDocuments().then(setDocuments).catch(() => {});
+    api.getTasks().then(setTasks).catch(() => {});
+    api.getKgConfig().then((c) => setKgConfigured(c.configured)).catch(() => {});
+    api.getKgFilenames().then((r) => setKgBuilt(new Set(r.filenames))).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, streamingText, status, pendingApproval]);
+
+  const refreshThreads = () => api.getThreads().then(setThreads).catch(() => {});
+  const refreshDocuments = () => api.getDocuments().then(setDocuments).catch(() => {});
+  const refreshTasks = () => api.getTasks().then(setTasks).catch(() => {});
+
+  function ensureThreadId(): string {
+    if (activeThreadId) return activeThreadId;
+    const id = crypto.randomUUID();
+    setActiveThreadId(id);
+    return id;
+  }
+
+  async function runStream(gen: AsyncGenerator<any>) {
+    setBusy(true);
+    setStreamingText("");
+    setStatus("Thinking...");
+    try {
+      for await (const evt of gen) {
+        if (evt.type === "token") {
+          setStreamingText((t) => t + evt.text);
+          setStatus(null);
+        } else if (evt.type === "status") {
+          setStatus(evt.text);
+        } else if (evt.type === "interrupt") {
+          setPendingApproval({ tool_name: evt.tool_name, tool_args: evt.tool_args });
+          setStatus(null);
+        } else if (evt.type === "done") {
+          setMessages((m) => [...m, { role: "assistant", content: evt.full_text }]);
+          setStreamingText("");
+          setStatus(null);
+          if (evt.title) refreshThreads();
+        } else if (evt.type === "error") {
+          setMessages((m) => [...m, { role: "assistant", content: `⚠️ Something went wrong: ${evt.message}` }]);
+          setStreamingText("");
+          setStatus(null);
+        }
+      }
+    } catch (error) {
+      setMessages((m) => [...m, { role: "assistant", content: error instanceof Error ? error.message : "The request failed. Please try again." }]);
+      setStatus(null);
+      setStreamingText("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendMessage(text: string) {
+    if (!text.trim() || busy) return;
+    const threadId = ensureThreadId();
+    setMessages((m) => [...m, { role: "user", content: text }]);
+    setInput("");
+    await runStream(api.streamChat(threadId, text));
+  }
+
+  async function decideApproval(action: "approve" | "edit" | "skip", args?: Record<string, any>) {
+    if (!activeThreadId) return;
+    setPendingApproval(null);
+    await runStream(api.streamApprove(activeThreadId, action, args));
+  }
+
+  async function switchThread(id: string) {
+    closeSidebarOnMobile();
+    if (id === activeThreadId) return;
+    if (activeThreadId && messages.length > 0) {
+      api.finalizeTitle(activeThreadId).then(refreshThreads);
+    }
+    setActiveThreadId(id);
+    setPendingApproval(null);
+    setStreamingText("");
+    setStatus(null);
+    const msgs = await api.getThreadMessages(id);
+    setMessages(msgs);
+  }
+
+  function newChat() {
+    closeSidebarOnMobile();
+    if (activeThreadId && messages.length > 0) {
+      api.finalizeTitle(activeThreadId).then(refreshThreads);
+    }
+    setActiveThreadId(null);
+    setMessages([]);
+    setPendingApproval(null);
+    setStreamingText("");
+    setStatus(null);
+  }
+
+  async function deleteThreadHandler(id: string) {
+    await api.deleteThread(id);
+    setThreads((t) => t.filter((x) => x.thread_id !== id));
+    if (id === activeThreadId) newChat();
+  }
+
+  // ---- Space / documents ----
+  async function uploadFiles(files: FileList, noteInChat: boolean) {
+    for (const file of Array.from(files)) {
+      await api.uploadDocument(file);
+      if (noteInChat) {
+        const threadId = ensureThreadId();
+        const note = await api.noteFileInConversation(threadId, file.name);
+        setMessages((m) => [...m, note]);
+      }
+    }
+    refreshDocuments();
+  }
+
+  async function attachSpaceFile(filename: string) {
+    const threadId = ensureThreadId();
+    const note = await api.noteFileInConversation(threadId, filename);
+    setMessages((m) => [...m, note]);
+  }
+
+  async function deleteDocument(filename: string) {
+    await api.deleteDocument(filename);
+    refreshDocuments();
+  }
+
+  // ---- Knowledge graph ----
+  async function buildKg(filename: string) {
+    setKgErrors((e) => ({ ...e, [filename]: "" }));
+    setKgBuilding((b) => ({ ...b, [filename]: { done: 0, total: 1 } }));
+    for await (const evt of api.streamKgBuild(filename)) {
+      if (evt.type === "progress") {
+        setKgBuilding((b) => ({ ...b, [filename]: { done: evt.done, total: evt.total } }));
+      } else if (evt.type === "done") {
+        setKgBuilding((b) => { const next = { ...b }; delete next[filename]; return next; });
+        if (evt.stats["has_graph"]) {
+          setKgBuilt((s) => new Set(s).add(filename));
+          setKgViewerFile(filename);
+        } else {
+          setKgErrors((e) => ({ ...e, [filename]: "No entities extracted from this file." }));
+        }
+      } else if (evt.type === "error") {
+        setKgBuilding((b) => { const next = { ...b }; delete next[filename]; return next; });
+        setKgErrors((e) => ({ ...e, [filename]: evt.message }));
+      }
+    }
+  }
+
+  async function deleteKgHandler(filename: string) {
+    await api.deleteKg(filename);
+    setKgBuilt((s) => {
+      const next = new Set(s);
+      next.delete(filename);
+      return next;
+    });
+  }
+
+  // ---- Tasks ----
+  async function startSaveTaskFlow(threadId?: string) {
+    const msgs = threadId && threadId !== activeThreadId ? await api.getThreadMessages(threadId) : messages;
+    const lastAssistant = [...msgs].reverse().find((m) => m.role === "assistant");
+    if (!lastAssistant) return;
+    const transcript = msgs.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`).join("\n\n");
+    const draft = await api.draftTask(transcript, lastAssistant.content);
+    setTaskDraft({
+      name: "",
+      summary: draft.summary,
+      instructions: draft.instructions,
+      schema: draft.schema_def,
+    });
+  }
+
+  function editTask(task: SavedTask) {
+    setTaskLibraryOpen(false);
+    setTaskDraft({
+      originalName: task.name,
+      name: task.name,
+      summary: task.summary,
+      instructions: task.instructions,
+      schema: task.schema,
+    });
+  }
+
+  const canSaveTask = messages.some((m) => m.role === "assistant") && !pendingApproval;
+
+  // Show landing page when no active chat
+  const isLanding = messages.length === 0 && !streamingText && !pendingApproval && !activeThreadId;
+
+  if (isLanding) {
+    return (
+      <>
+        <LandingPage
+          threads={threads}
+          documents={documents}
+          tasks={tasks}
+          onNewChat={(initialMessage?: string) => {
+            if (initialMessage) {
+              sendMessage(initialMessage);
+            }
+            else { setActiveThreadId(crypto.randomUUID()); }
+            // Open the chat shell.
+          }}
+          onSelectThread={switchThread}
+          onOpenSpace={() => setSpaceOpen(true)}
+          onOpenTaskLibrary={() => setTaskLibraryOpen(true)}
+          onUploadFiles={(files) => uploadFiles(files, true)}
+        />
+
+        {taskLibraryOpen && (
+          <TaskLibraryDialog
+            tasks={tasks}
+            onClose={() => setTaskLibraryOpen(false)}
+            onEdit={editTask}
+            onChanged={refreshTasks}
+          />
+        )}
+
+        {taskDraft && (
+          <SaveTaskDialog
+            draft={taskDraft}
+            onClose={() => setTaskDraft(null)}
+            onSaved={() => {
+              setTaskDraft(null);
+              refreshTasks();
+            }}
+          />
+        )}
+
+        {spaceOpen && (
+          <SpaceDialog
+            onClose={() => setSpaceOpen(false)}
+            documents={documents}
+            onUploadFiles={(files) => uploadFiles(files, false)}
+            onDeleteDocument={deleteDocument}
+            onClearDocuments={() => api.clearDocuments().then(refreshDocuments)}
+            kgStatus={{ configured: kgConfigured, built: kgBuilt, building: kgBuilding, errors: kgErrors }}
+            onBuildKg={buildKg}
+            onViewKg={(f) => {
+              setSpaceOpen(false);
+              setKgViewerFile(f);
+            }}
+            onDeleteKg={deleteKgHandler}
+          />
+        )}
+
+        {kgViewerFile && <KgViewerModal filename={kgViewerFile} onClose={() => setKgViewerFile(null)} />}
+      </>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      {sidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebarOnMobile} />}
+
+      <Sidebar
+        open={sidebarOpen}
+        onCloseMobile={closeSidebarOnMobile}
+        threads={threads}
+        activeThreadId={activeThreadId}
+        onSelectThread={switchThread}
+        onNewChat={newChat}
+        onDeleteThread={deleteThreadHandler}
+        onSaveAsTask={(id) => {
+          closeSidebarOnMobile();
+          startSaveTaskFlow(id);
+        }}
+        onOpenTaskLibrary={() => {
+          closeSidebarOnMobile();
+          setTaskLibraryOpen(true);
+        }}
+        onOpenSpace={() => {
+          closeSidebarOnMobile();
+          setSpaceOpen(true);
+        }}
+        canSaveTask={canSaveTask}
+      />
+
+      <main className="chat-main">
+        <div className="mobile-topbar">
+          <button className="icon-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+            <Menu size={20} />
+          </button>
+          <span className="mobile-topbar-title">
+            {activeThreadId
+              ? threads.find((t) => t.thread_id === activeThreadId)?.title || "DigiFlex-AI Assistant"
+              : "DigiFlex-AI Assistant"}
+          </span>
+        </div>
+
+        <div className="chat-scroll" ref={scrollRef}>
+          {messages.length === 0 && !streamingText && !pendingApproval ? null : (
+            <>
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <div key={i} className="chat-message user">
+                    {m.content}
+                  </div>
+                ) : (
+                  <div key={i} className="chat-message assistant">
+                    <AssistantMessage text={m.content} documents={documents} />
+                  </div>
+                ),
+              )}
+
+              {streamingText && (
+                <div className="chat-message assistant">
+                  <AssistantMessage text={streamingText} documents={documents} />
+                </div>
+              )}
+
+              {status && !pendingApproval && <div className="status-line">{status === "Thinking..." ? "🤔" : "🔎"} {status}</div>}
+
+              {pendingApproval && <ApprovalCard approval={pendingApproval} onDecide={decideApproval} />}
+            </>
+          )}
+        </div>
+
+        <div className="composer">
+          <div className="composer-toolbar">
+            <UploadPopover
+              documents={documents}
+              tasks={tasks}
+              onUploadFiles={(files) => uploadFiles(files, true)}
+              onAttachSpaceFile={attachSpaceFile}
+              onPickTask={(name) => setInput(`#${name} `)}
+            />
+          </div>
+          <form
+            className="composer-input"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(input);
+            }}
+          >
+            <input
+              aria-label="Message"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type here"
+              disabled={busy || Boolean(pendingApproval)}
+            />
+            <button type="submit" aria-label="Send message" className="icon-button send-button" disabled={busy || Boolean(pendingApproval)}>
+              <Send size={16} />
+            </button>
+          </form>
+        </div>
+      </main>
+
+      {taskLibraryOpen && (
+        <TaskLibraryDialog
+          tasks={tasks}
+          onClose={() => setTaskLibraryOpen(false)}
+          onEdit={editTask}
+          onChanged={refreshTasks}
+        />
+      )}
+
+      {taskDraft && (
+        <SaveTaskDialog
+          draft={taskDraft}
+          onClose={() => setTaskDraft(null)}
+          onSaved={() => {
+            setTaskDraft(null);
+            refreshTasks();
+          }}
+        />
+      )}
+
+      {spaceOpen && (
+        <SpaceDialog
+          onClose={() => setSpaceOpen(false)}
+          documents={documents}
+          onUploadFiles={(files) => uploadFiles(files, false)}
+          onDeleteDocument={deleteDocument}
+          onClearDocuments={() => api.clearDocuments().then(refreshDocuments)}
+          kgStatus={{ configured: kgConfigured, built: kgBuilt, building: kgBuilding, errors: kgErrors }}
+          onBuildKg={buildKg}
+          onViewKg={(f) => {
+            setSpaceOpen(false);
+            setKgViewerFile(f);
+          }}
+          onDeleteKg={deleteKgHandler}
+        />
+      )}
+
+      {kgViewerFile && <KgViewerModal filename={kgViewerFile} onClose={() => setKgViewerFile(null)} />}
+    </div>
+  );
+}
