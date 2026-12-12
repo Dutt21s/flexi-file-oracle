@@ -1,4 +1,5 @@
 # Migration tasks
+- [x] Verify keyboard focus, sidebar drawer/menu navigation, suggestions, and attachment/composer navigation.
 - [x] Apply and verify the minimal neutral chat screen, multiline composer, and mobile navigation.
 - [x] Preserve DigiFlex-AI interface and original API contracts in TanStack.
 - [x] Store new conversations, tasks, documents and semantic passages in private Cloud workspaces.

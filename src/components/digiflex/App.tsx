@@ -10,6 +10,7 @@ import { SpaceDialog } from "./SpaceDialog";
 import { KgViewerModal } from "./KgViewerModal";
 import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadSummary } from "./types";
 import { ArrowUp, Menu } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
 
 interface KgBuildingState {
   [filename: string]: { done: number; total: number } | undefined;
@@ -41,6 +42,14 @@ export default function App() {
   // permanent left column on wide ones — CSS decides which via a media
   // query, this state only matters below that breakpoint.
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileSidebar, setMobileSidebar] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const update = () => { setMobileSidebar(media.matches); setSidebarOpen(false); };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const closeSidebarOnMobile = () => setSidebarOpen(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -308,10 +317,27 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <a className="chat-skip-link" href="#chat-message-input">Skip to message composer</a>
+      <Dialog.Root open={mobileSidebar && sidebarOpen} onOpenChange={setSidebarOpen}>
       {errorNotice}
-      {sidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebarOnMobile} />}
-
-      <Sidebar
+      {mobileSidebar ? (
+        <>
+          <Dialog.Overlay className="chat-drawer-overlay" />
+          <Dialog.Content className="chat-drawer" aria-describedby={undefined}>
+            <Dialog.Title className="sr-only">Chat navigation</Dialog.Title>
+            <Sidebar
+              open={sidebarOpen} onCloseMobile={closeSidebarOnMobile}
+              threads={threads} activeThreadId={activeThreadId}
+              onSelectThread={switchThread} onNewChat={newChat}
+              onDeleteThread={deleteThreadHandler}
+              onSaveAsTask={(id) => { closeSidebarOnMobile(); startSaveTaskFlow(id); }}
+              onOpenTaskLibrary={() => { closeSidebarOnMobile(); setTaskLibraryOpen(true); }}
+              onOpenSpace={() => { closeSidebarOnMobile(); setSpaceOpen(true); }}
+              canSaveTask={canSaveTask}
+            />
+          </Dialog.Content>
+        </>
+      ) : <Sidebar
         open={sidebarOpen}
         onCloseMobile={closeSidebarOnMobile}
         threads={threads}
@@ -332,13 +358,13 @@ export default function App() {
           setSpaceOpen(true);
         }}
         canSaveTask={canSaveTask}
-      />
+      />}
 
       <main className="chat-main">
         <header className="chat-topbar">
-          <button className="icon-button chat-menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+          <Dialog.Trigger asChild><button className="icon-button chat-menu-toggle" aria-label="Open menu">
             <Menu size={20} />
-          </button>
+          </button></Dialog.Trigger>
           <span className="mobile-topbar-title">
             {activeThreadId
               ? threads.find((t) => t.thread_id === activeThreadId)?.title || "New chat"
@@ -353,7 +379,7 @@ export default function App() {
               <span className="chat-eyebrow">A little clarity starts here</span>
               <h1>What can I help you with?</h1>
               <p>Ask a question, untangle an idea, or work through something together.</p>
-              <div className="chat-suggestions">
+              <div className="chat-suggestions" role="group" aria-label="Suggested prompts">
                 {[
                   ["Write something", "Help me write a clear, friendly email about "],
                   ["Understand a topic", "Explain in simple terms how "],
@@ -404,6 +430,8 @@ export default function App() {
             <textarea
               id="chat-message-input"
               aria-label="Message"
+              aria-describedby="composer-keyboard-help composer-disclaimer"
+              aria-keyshortcuts="Enter Shift+Enter"
               rows={2}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -429,9 +457,11 @@ export default function App() {
               </button>
             </div>
           </form>
-          <p className="composer-note">AI can make mistakes. Double-check important details.</p>
+          <p className="composer-note" id="composer-keyboard-help">Enter to send · Shift+Enter for a new line</p>
+          <p className="composer-note" id="composer-disclaimer">AI can make mistakes. Double-check important details.</p>
         </div>
       </main>
+      </Dialog.Root>
 
       {taskLibraryOpen && (
         <TaskLibraryDialog

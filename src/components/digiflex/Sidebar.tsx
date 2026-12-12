@@ -1,4 +1,4 @@
-import { useState } from "react";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   FilePlus,
   FolderOpen,
@@ -36,10 +36,8 @@ export function Sidebar({
   onOpenSpace: () => void;
   canSaveTask: boolean;
 }) {
-  const [menuFor, setMenuFor] = useState<string | null>(null);
-
   return (
-    <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
+    <aside className={`sidebar ${open ? "sidebar-open" : ""}`} aria-label="Chat sidebar">
       <div className="sidebar-header">
         <h1>DigiFlex-AI<span className="chat-brand-caption">Your everyday assistant</span></h1>
 
@@ -71,41 +69,39 @@ export function Sidebar({
         {threads.map((t) => (
           <div key={t.thread_id} className="thread-row">
             <button
+              aria-current={t.thread_id === activeThreadId ? "page" : undefined}
               className={`thread-item ${t.thread_id === activeThreadId ? "active" : ""}`}
               onClick={() => onSelectThread(t.thread_id)}
             >
               {t.thread_id === activeThreadId && <span className="thread-dot" />}
               <span className="thread-title">{t.title}</span>
             </button>
+            <DropdownMenu.Root>
             <div className="thread-menu-wrap">
-              <button
+              <DropdownMenu.Trigger asChild><button
                 className="icon-button"
                 aria-label={`Options for ${t.title}`}
-                onClick={() => setMenuFor(menuFor === t.thread_id ? null : t.thread_id)}
               >
                 <MoreVertical size={14} />
-              </button>
-              {menuFor === t.thread_id && (
-                <div className="thread-menu">
-                  <button
-                    onClick={() => {
+              </button></DropdownMenu.Trigger>
+                <DropdownMenu.Content className="thread-menu" align="end" sideOffset={5}>
+                  <DropdownMenu.Item
+                    onSelect={() => {
                       onSaveAsTask(t.thread_id);
-                      setMenuFor(null);
                     }}
                   >
                     <FilePlus size={13} /> Save as Task
-                  </button>
-                  <button
-                    onClick={() => {
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() => {
                       onDeleteThread(t.thread_id);
-                      setMenuFor(null);
                     }}
                   >
                     <Trash2 size={13} /> Delete
-                  </button>
-                </div>
-              )}
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
             </div>
+            </DropdownMenu.Root>
           </div>
         ))}
       </div>

@@ -40,3 +40,4 @@ use the editor.
 - Use the AI Gateway SDK and its native default embedding vectors for Cloud semantic retrieval; index new passages in Cloud and cascade-delete them with documents because Python FAISS artifacts are not portable.
 - Record pending source capabilities in `.lovable/migrate-external-project/ledger.json`; never treat missing exports, OCR, graph credentials, or blocked web search as verified migration outcomes.
 - Scope chat appearance tokens and overrides to `.app-shell` in `src/styles.css` so chat styling does not alter the separate landing interface.
+- Use Radix Dialog, DropdownMenu, Popover and Tabs for chat overlays and selectors so keyboard handling, dismissal and focus restoration remain library-managed.
