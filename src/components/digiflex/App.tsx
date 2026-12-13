@@ -7,12 +7,13 @@ import { ChatSearchDialog } from "./ChatSearchDialog";
 import { LandingPage } from "./LandingPage";
 import { AssistantMessage } from "./AssistantMessage";
 import { ApprovalCard } from "./ApprovalCard";
+import { ActivityPanel, EMPTY_ACTIVITY } from "./ActivityPanel";
 import { UploadPopover } from "./UploadPopover";
 import { SaveTaskDialog, TaskLibraryDialog } from "./TaskDialogs";
 import { SpaceDialog } from "./SpaceDialog";
 import { KgViewerModal } from "./KgViewerModal";
-import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadSummary } from "./types";
-import { ArrowUp, Menu, Sparkles } from "lucide-react";
+import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadActivity, ThreadSummary } from "./types";
+import { ArrowUp, Menu, PanelRight, Sparkles } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 
 interface KgBuildingState {
@@ -31,7 +32,28 @@ const OPEN_CHAT_ARGUMENTS = {
 export default function App() {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [threadsLoaded, setThreadsLoaded] = useState(false);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [activeThreadId, setActiveThreadIdState] = useState<string | null>(null);
+  // The ref tracks the open conversation synchronously so a slow activity reply for another chat is dropped.
+  const openThreadRef = useRef<string | null>(null);
+  const [activity, setActivity] = useState<ThreadActivity>(EMPTY_ACTIVITY);
+  const [liveSkills, setLiveSkills] = useState<string[]>([]);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [narrowActivity, setNarrowActivity] = useState(false);
+  function setActiveThreadId(id: string | null) {
+    if (openThreadRef.current !== id) { setActivity(EMPTY_ACTIVITY); setLiveSkills([]); }
+    openThreadRef.current = id;
+    setActiveThreadIdState(id);
+  }
+  function refreshActivity(id: string) {
+    api.getThreadActivity(id).then((next) => { if (openThreadRef.current === id) setActivity(next); }).catch(() => {});
+  }
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1100px)");
+    const update = () => { setNarrowActivity(media.matches); setActivityOpen(false); };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [streamingText, setStreamingText] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -103,7 +125,7 @@ export default function App() {
     return id;
   }
 
-  async function runStream(gen: AsyncGenerator<any>) {
+  async function runStream(gen: AsyncGenerator<any>, threadId: string) {
     setBusy(true);
     setStreamingText("");
     setStatus("Thinking...");
@@ -117,9 +139,11 @@ export default function App() {
           setStatus(evt.text);
         } else if (evt.type === "skill_selected" && typeof evt.skill_name === "string") {
           setSelectedSkill(evt.skill_name);
+          if (openThreadRef.current === threadId) setLiveSkills((names) => names.includes(evt.skill_name) ? names : [...names, evt.skill_name]);
         } else if (evt.type === "interrupt") {
           setPendingApproval({ tool_name: evt.tool_name, tool_args: evt.tool_args });
           refreshThreads();
+          refreshActivity(threadId);
           setStatus(null);
         } else if (evt.type === "done") {
           setMessages((m) => [...m, { role: "assistant", content: evt.full_text }]);
@@ -140,6 +164,7 @@ export default function App() {
     } finally {
       setBusy(false);
       setSelectedSkill(null);
+      refreshActivity(threadId);
     }
   }
 
@@ -148,13 +173,13 @@ export default function App() {
     const threadId = ensureThreadId();
     setMessages((m) => [...m, { role: "user", content: text }]);
     setInput("");
-    await runStream(api.streamChat(threadId, text));
+    await runStream(api.streamChat(threadId, text), threadId);
   }
 
   async function decideApproval(action: "approve" | "edit" | "skip", args?: Record<string, any>) {
     if (!activeThreadId) return;
     setPendingApproval(null);
-    await runStream(api.streamApprove(activeThreadId, action, args));
+    await runStream(api.streamApprove(activeThreadId, action, args), activeThreadId);
   }
 
   async function switchThread(id: string) {
@@ -169,8 +194,10 @@ export default function App() {
     setStreamingText("");
     setStatus(null);
     const [msgs, approval] = await Promise.all([api.getThreadMessages(id), api.getThreadApproval(id)]);
+    if (openThreadRef.current !== id) return;
     setMessages(msgs);
     setPendingApproval(approval);
+    refreshActivity(id);
   }
 
   function newChat() {
@@ -202,6 +229,7 @@ export default function App() {
         const threadId = ensureThreadId();
         const note = await api.noteFileInConversation(threadId, file.name);
         setMessages((m) => [...m, note]);
+        refreshActivity(threadId);
       }
     }
     await refreshDocuments();
@@ -212,6 +240,7 @@ export default function App() {
     const threadId = ensureThreadId();
     const note = await api.noteFileInConversation(threadId, filename);
     setMessages((m) => [...m, note]);
+    refreshActivity(threadId);
   }
 
   async function deleteDocument(filename: string) {
@@ -321,6 +350,11 @@ export default function App() {
       : messages.slice(-20).map((m) => `${m.role}: ${m.content.slice(0, 600)}`).join("\n\n")),
   });
 
+  const hasChat = messages.length > 0 || Boolean(streamingText) || Boolean(pendingApproval);
+  const shownActivity: ThreadActivity = {
+    ...activity,
+    skills: [...activity.skills, ...liveSkills.filter((name) => !activity.skills.some((s) => s.name === name)).map((name) => ({ name }))],
+  };
   const canSaveTask = messages.some((m) => m.role === "assistant") && !pendingApproval;
 
   // Show landing page when no active chat
@@ -454,6 +488,11 @@ export default function App() {
               ? threads.find((t) => t.thread_id === activeThreadId)?.title || "New chat"
               : "New chat"}
           </span>
+          {hasChat && narrowActivity && (
+            <button className="chat-activity-toggle" aria-label="Show conversation activity" onClick={() => setActivityOpen(true)}>
+              <PanelRight size={16} /><span>Activity</span>
+            </button>
+          )}
           <span className="chat-topbar-detail">DigiFlex-AI</span>
         </header>
         {selectedSkill && <div className="chat-skill-indicator" role="status"><Sparkles size={15} /> Using {selectedSkill}</div>}
@@ -546,6 +585,23 @@ export default function App() {
           <p className="composer-note" id="composer-disclaimer">AI can make mistakes. Double-check important details.</p>
         </div>
       </main>
+      </Dialog.Root>
+
+      {hasChat && !narrowActivity && (
+        <aside className="chat-activity" aria-label="Conversation activity">
+          <ActivityPanel activity={shownActivity} documents={documents} />
+        </aside>
+      )}
+      <Dialog.Root open={hasChat && narrowActivity && activityOpen} onOpenChange={setActivityOpen}>
+        <Dialog.Portal>
+          <div className="app-shell" style={{ display: "contents" }}>
+            <Dialog.Overlay className="chat-drawer-overlay" />
+            <Dialog.Content className="chat-activity-drawer" aria-describedby={undefined}>
+              <Dialog.Title className="sr-only">Conversation activity</Dialog.Title>
+              <ActivityPanel activity={shownActivity} documents={documents} />
+            </Dialog.Content>
+          </div>
+        </Dialog.Portal>
       </Dialog.Root>
 
       {taskLibraryOpen && (

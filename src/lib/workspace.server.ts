@@ -2,7 +2,7 @@ import { generateEmbeddings, GatewayError } from "@lovable.dev/ai-gateway";
 import { useSession } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { supabaseAdmin as db } from "../integrations/supabase/client.server";
-import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, linkDecision, MAX_TASK_STEPS, messageSchema, mergeGraphAliases, normalizeEntity, taskInput, taskSchema } from "./workspace-rules";
+import { approvedArguments, approvalInput, chatInput, chunkDocument, cleanReasoning, linkDecision, MAX_TASK_STEPS, messageSchema, mergeGraphAliases, normalizeEntity, taskInput, taskSchema, threadActivity } from "./workspace-rules";
 import type { Json } from "../integrations/supabase/types";
 
 type ModelMessage = z.infer<typeof messageSchema>;
@@ -238,6 +238,7 @@ export async function handleWorkspaceRequest(request: Request): Promise<Response
         return output(pending?.call ? {tool_name:pending.call.function.name,tool_args:JSON.parse(pending.call.function.arguments)} : null);
       }
       if (operation === "messages") return output(z.array(messageSchema).parse(thread?.messages ?? []).filter((m) => m.role === "user" || (m.role === "assistant" && !m.tool_calls)).map((m) => ({role:m.role,content:m.content})));
+      if (operation === "activity") return output(threadActivity(z.array(messageSchema).parse(thread?.messages ?? [])));
       if (operation === "finalize-title") return output({title:thread?.title ?? null});
       if (operation === "note-file" && method === "POST") {
         const body = z.object({filename:z.string().min(1).max(250)}).parse(await request.json());

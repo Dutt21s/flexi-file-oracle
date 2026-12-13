@@ -65,3 +65,12 @@ export type KgBuildEvent =
   | { type: "progress"; done: number; total: number }
   | { type: "done"; stats: Record<string, any> }
   | { type: "error"; message: string };
+
+// Everything the right-hand activity panel shows for one conversation (GET /api/threads/:id/activity).
+export interface ThreadActivity {
+  plan: { text: string; status: "pending" | "active" | "done" }[];
+  skills: { name: string }[];
+  tools: { id: string; name: string; detail: string; status: "used" | "skipped" | "waiting" }[];
+  input_files: string[];
+  output_files: { filename: string; url?: string }[];
+}

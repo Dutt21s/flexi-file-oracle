@@ -84,6 +84,7 @@ export const searchThreads = (query: string, offset = 0, signal?: AbortSignal) =
 export const deleteThread = (id: string) => req(`/api/threads/${id}`, { method: "DELETE" });
 export const getThreadApproval = (id: string) => req<import("./types").PendingApproval | null>(`/api/threads/${id}/approval`);
 export const getThreadMessages = (id: string) => req<Message[]>(`/api/threads/${id}/messages`);
+export const getThreadActivity = (id: string) => req<import("./types").ThreadActivity>(`/api/threads/${id}/activity`);
 export const finalizeTitle = (id: string) =>
   req<{ title: string | null }>(`/api/threads/${id}/finalize-title`, { method: "POST" });
 export const noteFileInConversation = (id: string, filename: string) =>

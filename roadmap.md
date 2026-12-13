@@ -24,3 +24,7 @@
 - [ ] Connect persistence, test execution, publishing, versions and chat skill events (waiting for a reachable backend; owner confirmed localhost only, and uploaded service needs workspace/auth isolation before private production use).
 
 - [x] Review the four uploaded Python files and match generated definitions and skill-selection events to their contracts.
+
+# Conversation activity panel
+- [x] Right-side panel per chat with Plan, Skills, Tools, Your files and Generated files; tools and attached files restored from saved history.
+- [ ] Fill Plan, Skills and Generated files (waiting for a backend that records plans, skill selections and generated files per conversation).

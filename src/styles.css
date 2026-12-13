@@ -1912,3 +1912,23 @@ a.lp-nav-item { text-decoration: none; }
 @media (max-width: 720px) { .skills-shell { display: block; overflow-y: auto; height: 100dvh; } .skills-sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 16px; }.skills-sidebar nav { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 4px; }.skills-sidebar nav a { padding: 8px 10px; min-height: 44px; }.skills-sidebar-tip,.skills-workspace-label,.skills-brand span { display: none; }.skills-brand { font-size: 18px; align-self: center; padding: 0; }.skills-topbar { padding: 18px 20px; }.skills-content { padding: 28px 20px; }.skills-heading { flex-wrap: wrap; gap: 18px; }.skills-heading h1 { font-size: 28px; }.skill-grid { grid-template-columns: 1fr; }.skills-filter { flex-wrap: wrap; }.skill-search { flex-basis: 100%; }.skill-category { justify-content: space-between; width: 100%; }.skills-intro { padding: 20px; gap: 14px; align-items: flex-start; }.skill-collections { gap: 18px; }.skill-collections button { font-size: 11px; }.skill-card > p { min-height: auto; }.skill-panel { padding: 20px; }.skill-steps { grid-template-columns: repeat(2,minmax(0,1fr)); }.skill-steps button { padding: 10px 8px; }.skill-editor-bar { padding: 12px; }.skills-shell .skill-editor textarea { font-size: 12px; padding: 16px; }.skill-editor-footer { flex-wrap: wrap; }.skills-shell :is(button,a) { min-height: 36px; }.skills-shell .skill-button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .skill-card { transition: none; } }
 .chat-skill-indicator { display: flex; align-items: center; gap: 8px; padding: 12px 32px; border-bottom: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 12px; }
+
+/* ---------- Conversation activity (right panel) ---------- */
+.app-shell .chat-activity { width: 288px; flex-shrink: 0; border-left: 1px solid var(--border); background: var(--panel); overflow-y: auto; }
+.chat-activity-drawer { position: fixed; inset: 0 0 0 auto; z-index: 210; width: min(88vw, 320px); background: var(--panel); overflow-y: auto; }
+.chat-activity-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; flex-shrink: 0; }
+.chat-activity-toggle:hover { background: var(--panel); }
+.activity-panel { padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 22px; color: var(--text); }
+.activity-panel h2 { font-size: 14px; font-weight: 600; margin: 0; }
+.activity-section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 18px; }
+.activity-section h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.activity-count { margin-left: auto; font-size: 11px; letter-spacing: 0; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); color: var(--text); }
+.activity-empty { margin: 0; font-size: 13px; color: var(--muted); }
+.activity-section ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.activity-item { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: 9px; background: var(--chat-surface); border: 1px solid var(--border); min-width: 0; }
+.activity-item-title { font-size: 13px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+a.activity-item-title { text-decoration: underline; text-underline-offset: 3px; }
+.activity-item-detail { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.activity-item-meta { font-size: 11px; color: var(--muted); }
+.activity-item.tool-waiting .activity-item-meta, .activity-item.plan-active .activity-item-meta { color: var(--text); font-weight: 600; }
+@media (max-width: 720px) { .chat-activity-toggle { min-height: 44px; } .chat-activity-toggle span { display: none; } }

@@ -53,3 +53,4 @@ use the editor.
 - Keep skill execution, persistence and publishing disabled without a verified backend contract; never simulate successful execution or persisted drafts.
 
 - Consume `skill_selected` only from actual chat SSE events and clear its transient indicator between executions; never infer skill use from keywords in the frontend.
+- Derive the chat activity panel from saved thread history via `threadActivity` and `GET /api/threads/:id/activity`, so reopened chats match live ones; sections the backend does not record stay empty rather than inferred.

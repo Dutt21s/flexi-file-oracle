@@ -39,3 +39,31 @@ export function linkDecision(linkedUserId: string | null, userId: string): "link
   if (!linkedUserId) return "link";
   return linkedUserId === userId ? "already" : "refused";
 }
+
+const FILE_NOTE = /^📎 Uploaded '(.+)' to this conversation\.$/;
+const SKIPPED_TOOL = "The user skipped this tool.";
+/** Rebuilds the conversation's activity panel from its saved history, so it reads the same when a chat is reopened. */
+export function threadActivity(messages: z.infer<typeof messageSchema>[]) {
+  const results = new Map<string, string>();
+  for (const m of messages) if (m.role === "tool" && m.tool_call_id) results.set(m.tool_call_id, m.content);
+  const tools: { id: string; name: string; detail: string; status: "used" | "skipped" | "waiting" }[] = [];
+  const input_files: string[] = [];
+  for (const m of messages) {
+    if (m.role === "user") {
+      const filename = FILE_NOTE.exec(m.content)?.[1];
+      if (filename && !input_files.includes(filename)) input_files.push(filename);
+    }
+    if (m.role !== "assistant") continue;
+    for (const call of m.tool_calls ?? []) {
+      const parsed = z.object({ id: z.string(), function: z.object({ name: z.string(), arguments: z.string() }) }).safeParse(call);
+      if (!parsed.success) continue;
+      let args: Record<string, unknown> = {};
+      try { args = z.record(z.string(), z.unknown()).parse(JSON.parse(parsed.data.function.arguments)); } catch { /* unreadable arguments still count as a tool call */ }
+      const detail = args["query"] ?? args["task_name"];
+      const result = results.get(parsed.data.id);
+      tools.push({ id: parsed.data.id, name: parsed.data.function.name, detail: typeof detail === "string" ? detail.slice(0, 200) : "", status: result === undefined ? "waiting" : result.startsWith(SKIPPED_TOOL) ? "skipped" : "used" });
+    }
+  }
+  // Plans, skills and generated files are not recorded by this backend yet; they stay empty rather than being guessed.
+  return { plan: [] as { text: string; status: "pending" | "active" | "done" }[], skills: [] as { name: string }[], tools, input_files, output_files: [] as { filename: string; url?: string }[] };
+}

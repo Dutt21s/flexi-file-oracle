@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvedArguments, approvalInput, chatInput, cleanReasoning, chunkDocument, MAX_TASK_STEPS, mergeGraphAliases, normalizeEntity, taskInput } from "../lib/workspace-rules";
+import { approvedArguments, approvalInput, chatInput, cleanReasoning, chunkDocument, MAX_TASK_STEPS, mergeGraphAliases, normalizeEntity, taskInput, threadActivity } from "../lib/workspace-rules";
 
 describe("Migrated source behavior", () => {
   it("requires approval before using original tool arguments", () => { expect(approvedArguments("approve", { query: "source" })).toEqual({query:"source"}); });
@@ -17,4 +17,27 @@ describe("Migrated source behavior", () => {
     expect(result.edges).toEqual([{source:"ibm",target:"person",label:"employs"}]);
   });
   it("collapses whitespace and case in graph entity identities", () => { expect(normalizeEntity("  Product   Manager ")).toBe("product manager"); });
+  it("rebuilds a reopened conversation's tools and attached files from its saved history", () => {
+    const call=(id:string,name:string,args:object)=>({id,type:"function",function:{name,arguments:JSON.stringify(args)}});
+    const activity=threadActivity([
+      {role:"user",content:"📎 Uploaded 'report.pdf' to this conversation."},
+      {role:"user",content:"📎 Uploaded 'report.pdf' to this conversation."},
+      {role:"user",content:"Summarise it"},
+      {role:"assistant",content:"",tool_calls:[call("a","retrieve_documents",{query:"summary"})]},
+      {role:"tool",tool_call_id:"a",content:"passages"},
+      {role:"assistant",content:"",tool_calls:[call("b","web_search",{query:"news"})]},
+      {role:"tool",tool_call_id:"b",content:"The user skipped this tool. Answer without it; do not claim to have used it."},
+      {role:"assistant",content:"",tool_calls:[call("c","run_task",{task_name:"Brief",user_input:"x"})]},
+    ]);
+    expect(activity.input_files).toEqual(["report.pdf"]);
+    expect(activity.tools).toEqual([
+      {id:"a",name:"retrieve_documents",detail:"summary",status:"used"},
+      {id:"b",name:"web_search",detail:"news",status:"skipped"},
+      {id:"c",name:"run_task",detail:"Brief",status:"waiting"},
+    ]);
+  });
+  it("never invents a plan, skills or generated files that were not recorded", () => {
+    const activity=threadActivity([{role:"user",content:"Plan my week using the writing skill and make a file"},{role:"assistant",content:"Here is a plan"}]);
+    expect([activity.plan,activity.skills,activity.output_files,activity.tools]).toEqual([[],[],[],[]]);
+  });
 });
