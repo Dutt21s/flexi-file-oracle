@@ -12,7 +12,7 @@ import { SaveTaskDialog, TaskLibraryDialog } from "./TaskDialogs";
 import { SpaceDialog } from "./SpaceDialog";
 import { KgViewerModal } from "./KgViewerModal";
 import type { DocumentItem, Message, PendingApproval, SavedTask, ThreadSummary } from "./types";
-import { ArrowUp, Menu } from "lucide-react";
+import { ArrowUp, Menu, Sparkles } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 
 interface KgBuildingState {
@@ -35,6 +35,7 @@ export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [streamingText, setStreamingText] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [pendingApproval, setPendingApproval] = useState<PendingApproval | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,6 +107,7 @@ export default function App() {
     setBusy(true);
     setStreamingText("");
     setStatus("Thinking...");
+    setSelectedSkill(null);
     try {
       for await (const evt of gen) {
         if (evt.type === "token") {
@@ -113,6 +115,8 @@ export default function App() {
           setStatus(null);
         } else if (evt.type === "status") {
           setStatus(evt.text);
+        } else if (evt.type === "skill_selected" && typeof evt.skill_name === "string") {
+          setSelectedSkill(evt.skill_name);
         } else if (evt.type === "interrupt") {
           setPendingApproval({ tool_name: evt.tool_name, tool_args: evt.tool_args });
           refreshThreads();
@@ -135,6 +139,7 @@ export default function App() {
       setStreamingText("");
     } finally {
       setBusy(false);
+      setSelectedSkill(null);
     }
   }
 
@@ -159,6 +164,7 @@ export default function App() {
       api.finalizeTitle(activeThreadId).then(refreshThreads);
     }
     setActiveThreadId(id);
+    setSelectedSkill(null);
     setPendingApproval(null);
     setStreamingText("");
     setStatus(null);
@@ -173,6 +179,7 @@ export default function App() {
       api.finalizeTitle(activeThreadId).then(refreshThreads);
     }
     setActiveThreadId(null);
+    setSelectedSkill(null);
     setMessages([]);
     setPendingApproval(null);
     setStreamingText("");
@@ -449,6 +456,7 @@ export default function App() {
           </span>
           <span className="chat-topbar-detail">DigiFlex-AI</span>
         </header>
+        {selectedSkill && <div className="chat-skill-indicator" role="status"><Sparkles size={15} /> Using {selectedSkill}</div>}
 
         <div className="chat-scroll" ref={scrollRef}>
           {messages.length === 0 && !streamingText && !pendingApproval ? (

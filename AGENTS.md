@@ -48,3 +48,8 @@ use the editor.
 - Scope chat appearance tokens and overrides to `.app-shell` in `src/styles.css` so chat styling does not alter the separate landing interface.
 - Use Radix Dialog, DropdownMenu, Popover and Tabs for chat overlays and selectors so keyboard handling, dismissal and focus restoration remain library-managed.
 - Search chats via the service-role-only `search_workspace_chats` function after workspace verification; filter visible messages in SQL and return paged snippets, never whole histories.
+
+- Agent Skills design screens live in `src/components/digiflex/skills`, lazy-loaded behind ClientOnly; definitions are explicitly design examples until the external skill API is connected.
+- Keep skill execution, persistence and publishing disabled without a verified backend contract; never simulate successful execution or persisted drafts.
+
+- Consume `skill_selected` only from actual chat SSE events and clear its transient indicator between executions; never infer skill use from keywords in the frontend.

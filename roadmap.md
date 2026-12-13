@@ -18,3 +18,9 @@
 - [ ] Verify published cutover (waiting for publication).
 - [x] Add optional sign-in (Google, Lovable), account linking, a read-only assistant connection and browser-assistant tools; verified linking, access rules and sign-in return in the preview.
 - [ ] Verify a real assistant connecting end to end (waiting for publication; Google sign-in and approval not exercised in preview).
+
+# Agent Skills frontend
+- [x] Design and verify integrated library, details, six-step builder and SKILL.md preview.
+- [ ] Connect persistence, test execution, publishing, versions and chat skill events (waiting for a reachable backend; owner confirmed localhost only, and uploaded service needs workspace/auth isolation before private production use).
+
+- [x] Review the four uploaded Python files and match generated definitions and skill-selection events to their contracts.

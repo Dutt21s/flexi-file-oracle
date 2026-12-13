@@ -13,8 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as SkillsSkillIdRouteImport } from './routes/skills_.$skillId'
+import { Route as SkillsNewRouteImport } from './routes/skills_.new'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 
@@ -38,6 +41,11 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
   Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
     id: '/.well-known/oauth-protected-resource',
@@ -47,6 +55,16 @@ const Char91DotwellKnownChar93OauthProtectedResourceRoute =
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsSkillIdRoute = SkillsSkillIdRouteImport.update({
+  id: '/skills_/$skillId',
+  path: '/skills/$skillId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsNewRoute = SkillsNewRouteImport.update({
+  id: '/skills_/new',
+  path: '/skills/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
@@ -65,8 +83,11 @@ export interface FileRoutesByFullPath {
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/skills': typeof SkillsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/$': typeof ApiSplatRoute
+  '/skills/$skillId': typeof SkillsSkillIdRoute
+  '/skills/new': typeof SkillsNewRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
@@ -75,8 +96,11 @@ export interface FileRoutesByTo {
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/skills': typeof SkillsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/$': typeof ApiSplatRoute
+  '/skills/$skillId': typeof SkillsSkillIdRoute
+  '/skills/new': typeof SkillsNewRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
@@ -86,8 +110,11 @@ export interface FileRoutesById {
   '/connect': typeof ConnectRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/skills': typeof SkillsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/api/$': typeof ApiSplatRoute
+  '/skills_/$skillId': typeof SkillsSkillIdRoute
+  '/skills_/new': typeof SkillsNewRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
 }
@@ -98,8 +125,11 @@ export interface FileRouteTypes {
     | '/connect'
     | '/login'
     | '/mcp'
+    | '/skills'
     | '/.well-known/oauth-protected-resource'
     | '/api/$'
+    | '/skills/$skillId'
+    | '/skills/new'
     | '/.lovable/oauth/consent'
     | '/api/public/health'
   fileRoutesByTo: FileRoutesByTo
@@ -108,8 +138,11 @@ export interface FileRouteTypes {
     | '/connect'
     | '/login'
     | '/mcp'
+    | '/skills'
     | '/.well-known/oauth-protected-resource'
     | '/api/$'
+    | '/skills/$skillId'
+    | '/skills/new'
     | '/.lovable/oauth/consent'
     | '/api/public/health'
   id:
@@ -118,8 +151,11 @@ export interface FileRouteTypes {
     | '/connect'
     | '/login'
     | '/mcp'
+    | '/skills'
     | '/.well-known/oauth-protected-resource'
     | '/api/$'
+    | '/skills_/$skillId'
+    | '/skills_/new'
     | '/.lovable/oauth/consent'
     | '/api/public/health'
   fileRoutesById: FileRoutesById
@@ -129,8 +165,11 @@ export interface RootRouteChildren {
   ConnectRoute: typeof ConnectRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  SkillsRoute: typeof SkillsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  SkillsSkillIdRoute: typeof SkillsSkillIdRoute
+  SkillsNewRoute: typeof SkillsNewRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
 }
@@ -165,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/oauth-protected-resource': {
       id: '/.well-known/oauth-protected-resource'
       path: '/.well-known/oauth-protected-resource'
@@ -177,6 +223,20 @@ declare module '@tanstack/react-router' {
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills_/$skillId': {
+      id: '/skills_/$skillId'
+      path: '/skills/$skillId'
+      fullPath: '/skills/$skillId'
+      preLoaderRoute: typeof SkillsSkillIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills_/new': {
+      id: '/skills_/new'
+      path: '/skills/new'
+      fullPath: '/skills/new'
+      preLoaderRoute: typeof SkillsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.lovable/oauth/consent': {
@@ -201,9 +261,12 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectRoute: ConnectRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  SkillsRoute: SkillsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiSplatRoute: ApiSplatRoute,
+  SkillsSkillIdRoute: SkillsSkillIdRoute,
+  SkillsNewRoute: SkillsNewRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
 }

@@ -8,6 +8,7 @@ import {
   Plug,
   Plus,
   Save,
+  Sparkles,
   Search,
   Trash2,
   X,
@@ -59,6 +60,7 @@ export function Sidebar({
         <button className="btn btn-ghost btn-left" onClick={onOpenSearch}><Search size={16} /> Search chats</button>
         <button className="btn btn-ghost btn-left" onClick={onOpenSpace}><FolderOpen size={16} /> Space</button>
         <button className="btn btn-ghost btn-left" onClick={onOpenTaskLibrary}><ListChecks size={16} /> Task Library</button>
+        <Link className="btn btn-ghost btn-left" to="/skills"><Sparkles size={16} /> Skill Library</Link>
         <Link className="btn btn-ghost btn-left" to="/connect"><Plug size={16} /> Connect an assistant</Link>
       </nav>
 

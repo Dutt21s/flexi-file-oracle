@@ -166,6 +166,10 @@ export function LandingPage({
               <div className="lp-nav-icon"><Plug size={13} /></div>
               <span>Connect an assistant</span>
             </Link>
+            <Link className="lp-nav-item" to="/skills">
+              <div className="lp-nav-icon"><Sparkles size={13} /></div>
+              <span>Skill Library</span>
+            </Link>
           </nav>
 
           <div className="lp-divider" />

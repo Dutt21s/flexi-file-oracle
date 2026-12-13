@@ -56,6 +56,7 @@ export interface KgInfo {
 export type ChatEvent =
   | { type: "token"; text: string }
   | { type: "status"; text: string }
+  | { type: "skill_selected"; skill_id: string; skill_name: string; confidence?: number; trigger?: string }
   | { type: "interrupt"; tool_name: string; tool_args: Record<string, any> }
   | { type: "done"; full_text: string; title: string | null }
   | { type: "error"; message: string };
